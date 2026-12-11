@@ -12,6 +12,7 @@ from urllib.parse import urlparse, parse_qs
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import levfb_board as lb  # noqa: E402
+import updater  # noqa: E402  (default_state names its default repository)
 
 
 DENSITY = {"silica (Stöber)": 1850.0, "silica (fused)": 2200.0, "silicon": 2329.0}   # kg/m^3
@@ -37,7 +38,7 @@ def gas_damping(particle: dict, gas: dict) -> float:
     return 15.8 * r * r * float(gas["pressure_mbar"]) * 100.0 / (particle_mass(particle) * v)
 
 
-def default_state() -> dict:
+def default_state(nch: int = 5) -> dict:
     return dict(
         output=dict(mode="direct", on=False, dc1=0.0, dc2=0.0, a0=0.7, phase0=0.0),
         tone=dict(freq=0.0, amplitude=0.0),
@@ -49,7 +50,7 @@ def default_state() -> dict:
                                linear_gain=0.0, phase_deg=-90.0, linear_limit=0.5,
                                parametric_gain=0.0, parametric_limit=0.2, lin=[1.0, 0.0], par=[0.0, 0.0],
                                follow=False, follow_fraction=0.25,
-                               notches=[], notch_auto=False, notches_used=[]) for k in range(5)},
+                               notches=[], notch_auto=False, notches_used=[]) for k in range(nch)},
         ignore=dict(peaks=[], ranges=[]),               # peaks: {f, tol}; ranges: [f1, f2] (Hz)
         calibration={},                                 # channel -> thermal and loop results
         ui={},                                          # the page's own settings (axes, sweep and calibration fields...)
@@ -66,7 +67,7 @@ class Controller:
         self.cap_lock = threading.Lock()                # one hardware capture at a time (not the whole server)
         self.log = []
         self.state_file = state_file
-        self.state = default_state()
+        self.state = default_state(getattr(board, "NCH", 5))
         self.rev = 0                                    # bumped on every change (for Sync)
         self.gauge = dict(mbar=None, t=0.0, error=None)  # the live reading (not saved: spares the SD card)
         self._fpga = dict(ok=True, id=None, t=0.0)
@@ -141,7 +142,8 @@ class Controller:
         except Exception as e:
             self.say(f"could not read the saved settings: {e}")
             return
-        st = default_state()
+        nch = getattr(self.b, "NCH", 5)
+        st = default_state(nch)
         for key, val in saved.items():
             if isinstance(val, dict) and isinstance(st.get(key), dict) and key != "calibration":
                 for k2, v2 in val.items():
@@ -151,6 +153,8 @@ class Controller:
                         st[key][k2] = v2
             else:
                 st[key] = val
+        for k in [k for k in st["channels"] if not k.isdigit() or int(k) >= nch]:
+            st["channels"].pop(k)                         # saved with a bitstream with more channels
         self.state = st
         if (st.get("sweep") or {}).get("running"):                # interrupted by a restart: not running now
             st["sweep"].update(running=False, done=False)
@@ -2285,7 +2289,10 @@ def make_handler(ctl):
                         return self._send(302, b"", "text/plain", {"Location": "/"})
                     return self._send(200, LOGIN_PAGE, "text/html; charset=utf-8")
                 if u.path in ("/", "/index.html"):
-                    return self._send(200, open(os.path.join(HERE, "levfb.html"), "rb").read(), "text/html; charset=utf-8")
+                    page = open(os.path.join(HERE, "levfb.html"), "rb").read()
+                    # the page sizes its table from this: the board's own channel count (5, or 6)
+                    page = page.replace(b"const NCH = 5,", f"const NCH = {int(getattr(ctl.b, 'NCH', 5))},".encode(), 1)
+                    return self._send(200, page, "text/html; charset=utf-8")
                 if u.path == "/levfb_ca.crt" and getattr(ctl, "tls_ca", None):   # the board's CA, to install once
                     return self._send(200, open(ctl.tls_ca, "rb").read(), "application/x-x509-ca-cert",
                                       {"Content-Disposition": "attachment; filename=levfb_ca.crt"})
@@ -2449,6 +2456,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--demo", action="store_true", help="simulated board and particle (needs numpy, scipy)")
+    ap.add_argument("--channels", type=int, default=None, help="demo: the simulated build's channels (e.g. 6)")
     ap.add_argument("--https-port", type=int, default=None, help="HTTPS port (default 443 on the board, none in "
                     "demo mode unless given; 0: none)")
     ap.add_argument("--state", default=None, help="settings file (default levfb_state.json beside the "
@@ -2456,7 +2464,10 @@ def main():
     a = ap.parse_args()
     if a.demo:
         import sim
-        board = lb.LevfbBoard(lb.RecordingRegs())
+        regs = lb.RecordingRegs()
+        if a.channels:
+            regs.v[lb.rg.NCH_REG] = (regs.v.get(lb.rg.NCH_REG, 0) & ~0xF) | a.channels
+        board = lb.LevfbBoard(regs)
         ctl = Controller(board, sim.SimParticle(), state_file=a.state)
     else:
         ctl = Controller(lb.LevfbBoard(), state_file=a.state or os.path.join(HERE, "levfb_state.json"))

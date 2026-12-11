@@ -16,6 +16,8 @@ CH_W1L, CH_W1P, CH_W2L, CH_W2P = 0x20, 0x24, 0x28, 0x2C          # mixer weights
 CH_LIN, CH_PAR, CH_MON = 0x30, 0x34, 0x38                         # read
 COEF_BASE = 0x400       # channel k, section s, coefficient i (b0 b1 b2 a1 a2): 0x400 + 0x100 k + 0x40 s + 8 i (+4 high)
 NCH, NSEC = 5, 4
+NCH_MAX = 6             # the most channels the software takes from a bitstream (a 6-channel Z20 build)
+NCH_REG = 0x0FC         # read: [3:0] channels in this bitstream; bitstreams before 11 Dec 2026 read 0 (= 5)
 
 
 def ch(k, off):

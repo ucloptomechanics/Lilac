@@ -12,7 +12,9 @@ TESTS = {"bq_engine": ("bq_engine", "test_bq_engine", ["bq_engine.v"], {}),
          "timing": ("fb_core", "test_timing", ["fb_core.v", "fb_channel.v", "chan_engine.v",
                     "iq_out.v", "sincos.v", "sin_rom.v", "capture.v", "sfifo.v", "sync_unit.v"], {}),
          "driver_replay": ("fb_core", "test_driver_replay", ["fb_core.v", "fb_channel.v", "chan_engine.v",
-                           "iq_out.v", "sincos.v", "sin_rom.v", "capture.v", "sfifo.v", "sync_unit.v"], {})}
+                           "iq_out.v", "sincos.v", "sin_rom.v", "capture.v", "sfifo.v", "sync_unit.v"], {}),
+         "six_channels": ("fb_core", "test_six_channels", ["fb_core.v", "fb_channel.v", "chan_engine.v",
+                           "iq_out.v", "sincos.v", "sin_rom.v", "capture.v", "sfifo.v", "sync_unit.v"], {"NCH": 6})}
 
 def main(names):
     from cocotb_tools.runner import get_runner

@@ -390,6 +390,7 @@ module fb_core #(
           12'h0EC: sys_rdata <= cs_ticks[63:32];
           12'h0F0: sys_rdata <= {21'd0, str_chb, 1'b0, str_cha, src_b, src_a};
           12'h0F4: sys_rdata <= {16'd0, str_dec};
+          12'h0FC: sys_rdata <= {28'd0, NCH[3:0]};          // channels in this build (5; 6 on a Z20 build)
           12'h320: sys_rdata <= {30'd0, sync_out_en, sync_primary};
           12'h324: sys_rdata <= sync_period;
           12'h328: sys_rdata <= {16'd0, sync_width};

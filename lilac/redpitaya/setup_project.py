@@ -5,7 +5,7 @@ A copy of the standard v0.94 project with fb_core (levfb) in the PID slot
 Pitaya's signal generator removed, and its HP2 memory port given to the
 capture, on the ADC clock; E1 pins 3 and 4 carry fb_core's sync pulses.
 
-    python setup_project.py C:\\path\\to\\RedPitaya-FPGA [project name, default levfb]
+    python setup_project.py C:\\path\\to\\RedPitaya-FPGA [project name, default levfb] [channels: 5, or 6 (Z20 only)]
     (build_windows.bat runs this itself, as levfb_Z10 or levfb_Z20)
 """
 import pathlib, shutil, sys
@@ -113,7 +113,9 @@ assign sys[1].err   = 1'b0;
 assign sys[1].rdata = 32'd0;"""
 
 
-def main(rp: pathlib.Path, name: str = "levfb") -> None:
+def main(rp: pathlib.Path, name: str = "levfb", nch: int = 5) -> None:
+    if nch not in (5, 6):
+        sys.exit("channels: 5, or 6 (Z20 only; check its timing before offering it)")
     src, dst = rp / "prj" / "v0.94", rp / "prj" / name
     if not src.is_dir():
         sys.exit(f"{src} not found: give the path of the RedPitaya-FPGA folder")
@@ -161,6 +163,8 @@ def main(rp: pathlib.Path, name: str = "levfb") -> None:
     text = text.replace("(adc_dat[1]  ),  // IN2: phase photodiode", "(adc_dat[1]  ),  // IN2")
     text = text.replace("(pid_dat[0]  ),  // OUT1: I", "(pid_dat[0]  ),  // OUT1 (direct, or I)")
     text = text.replace("(pid_dat[1]  ),  // OUT2: Q", "(pid_dat[1]  ),  // OUT2 (direct, or Q)")
+    if nch != 5:                                     # another channel count
+        text = text.replace("fb_core i_lf (", f"fb_core #(.NCH({nch})) i_lf (", 1)
     if crlf:
         text = text.replace("\n", "\r\n")
     top.write_bytes(text.encode("utf-8"))
@@ -168,6 +172,7 @@ def main(rp: pathlib.Path, name: str = "levfb") -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3):
+    if len(sys.argv) not in (2, 3, 4):
         sys.exit(__doc__)
-    main(pathlib.Path(sys.argv[1]).resolve(), sys.argv[2] if len(sys.argv) == 3 else "levfb")
+    main(pathlib.Path(sys.argv[1]).resolve(), sys.argv[2] if len(sys.argv) >= 3 else "levfb",
+         int(sys.argv[3]) if len(sys.argv) == 4 else 5)

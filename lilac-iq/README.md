@@ -114,6 +114,19 @@ the converters and actuators, which the calibration measures with the test tone.
 * Demo: `POST /api/demo {"mode": 0, "f": 121000}` moves a simulated mode, to try tracking
   and follow without hardware.
 
+## 1.0.1: six channels on the Z20; a start-up fix (11 December 2026)
+
+- **1.0.0 does not start** (`NameError: updater` in the default settings): fixed in 1.0.1. A board
+  that installed 1.0.0 rolls itself back after three failed starts.
+- **6 channels on the Z20**: `redpitaya\build_windows.bat <RedPitaya-FPGA> Z20 6` builds
+  `prj\levfbIQ_Z20_6ch`. The board reports its channel count (register 0x0FC) and the page, settings
+  and driver follow it; the register was already there.
+  Check the build's timing report before offering it (`make_release.py bitstream ... --hold`, then `offer`).
+  Simulated: the sixth channel passes a 100 kHz signal to OUT1 (`tb/test_six_channels.py`).
+- Settings saved with a different number of channels are restored for the channels the board has
+  (before, a sixth channel's settings on a 5-channel board stopped the whole restore).
+- The demo takes `--channels 6`.
+
 ## The name Lilac, and a guided tour (11 December 2026)
 
 - The page, log-in and certificate pages, log messages, saved metadata and installer now say

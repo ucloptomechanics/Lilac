@@ -15,6 +15,8 @@ and differ in how each channel isolates its mode:
 | **Lilac** | [`lilac/`](lilac/) | biquad sections (band-pass, notches) | `0x4C460001` |
 | **Lilac IQ** | [`lilac-iq/`](lilac-iq/) | IQ: demodulated at f0, low-passed as an envelope, remodulated at the phase set | `0x4C510001` |
 
+Each handles up to 5 modes; a Z20 build takes 6 (and Lilac IQ has a 3-channel build for the Z10).
+
 ## Install on a board
 
 Run this on the Red Pitaya. Nothing is needed on the PC but ssh.

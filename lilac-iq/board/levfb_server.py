@@ -12,6 +12,7 @@ from urllib.parse import urlparse, parse_qs
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import levfb_board as lb  # noqa: E402
+import updater  # noqa: E402  (default_state names its default repository)
 
 
 DENSITY = {"silica (Stöber)": 1850.0, "silica (fused)": 2200.0, "silicon": 2329.0}   # kg/m^3
@@ -148,7 +149,8 @@ class Controller:
         except Exception as e:
             self.say(f"could not read the saved settings: {e}")
             return
-        st = default_state()
+        nch = getattr(self.b, "NCH", 5)
+        st = default_state(nch)
         for key, val in saved.items():
             if isinstance(val, dict) and isinstance(st.get(key), dict) and key != "calibration":
                 for k2, v2 in val.items():
@@ -158,6 +160,8 @@ class Controller:
                         st[key][k2] = v2
             else:
                 st[key] = val
+        for k in [k for k in st["channels"] if not k.isdigit() or int(k) >= nch]:
+            st["channels"].pop(k)                         # saved with a bitstream with more channels
         self.state = st
         if (st.get("sweep") or {}).get("running"):                # interrupted by a restart: not running now
             st["sweep"].update(running=False, done=False)
@@ -2459,6 +2463,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--demo", action="store_true", help="simulated board and particle (needs numpy, scipy)")
+    ap.add_argument("--channels", type=int, default=None, help="demo: the simulated build's channels (e.g. 6)")
     ap.add_argument("--https-port", type=int, default=None, help="HTTPS port (default 443 on the board, none in "
                     "demo mode unless given; 0: none)")
     ap.add_argument("--state", default=None, help="settings file (default levfb_state.json beside the "
@@ -2466,7 +2471,10 @@ def main():
     a = ap.parse_args()
     if a.demo:
         import sim
-        board = lb.LevfbBoard(lb.RecordingRegs())
+        regs = lb.RecordingRegs()
+        if a.channels:
+            regs.v[lb.rg.NCH_REG] = (regs.v.get(lb.rg.NCH_REG, 0) & ~0xF) | a.channels
+        board = lb.LevfbBoard(regs)
         ctl = Controller(board, sim.SimParticle(), state_file=a.state)
     else:
         ctl = Controller(lb.LevfbBoard(), state_file=a.state or os.path.join(HERE, "levfb_state.json"))

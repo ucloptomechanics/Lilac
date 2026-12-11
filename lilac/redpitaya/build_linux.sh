@@ -3,13 +3,14 @@
 #
 #   ./build_linux.sh /path/to/RedPitaya-FPGA Z10
 #   ./build_linux.sh /path/to/RedPitaya-FPGA Z20
+#   ./build_linux.sh /path/to/RedPitaya-FPGA Z20 6     (6 channels, Z20 only: prj/levfb_Z20_6ch)
 #
 # Vivado must be on the PATH, or XILINX_VIVADO set to the Vivado folder that
 # contains bin/vivado and settings64.sh (e.g. /tools/Xilinx/2025.1/Vivado).
 # The project prj/levfb_<chip> is created on first use (needs python3).
 # Output: prj/levfb_<chip>/out/red_pitaya.bin, plus the reports beside it.
 set -euo pipefail
-usage() { echo "Usage: $0 /path/to/RedPitaya-FPGA Z10|Z20" >&2; exit 1; }
+usage() { echo "Usage: $0 /path/to/RedPitaya-FPGA Z10|Z20 [5|6]" >&2; exit 1; }
 [ $# -ge 2 ] && [ $# -le 4 ] || usage
 RP=$(cd "$1" && pwd) || usage
 CHIP=$(echo "$2" | tr a-z A-Z)
@@ -18,7 +19,10 @@ case "$CHIP" in
   Z20) TCL=red_pitaya_vivado_Z20_14.tcl ;;
   *) usage ;;
 esac
+NCH=${3:-5}
+case "$NCH" in 5) ;; 6) [ "$CHIP" = Z20 ] || { echo "6 channels need the Z20" >&2; exit 1; } ;; *) usage ;; esac
 PRJ=levfb_$CHIP
+[ "$NCH" = 6 ] && PRJ=levfb_${CHIP}_6ch
 HERE=$(cd "$(dirname "$0")" && pwd)
 
 if ! command -v vivado >/dev/null 2>&1; then
@@ -31,7 +35,7 @@ if ! command -v vivado >/dev/null 2>&1; then
     exit 1
   fi
 fi
-[ -d "$RP/prj/$PRJ" ] || python3 "$HERE/setup_project.py" "$RP" "$PRJ"
+[ -d "$RP/prj/$PRJ" ] || python3 "$HERE/setup_project.py" "$RP" "$PRJ" "$NCH"
 cd "$RP"
 # Red Pitaya's script writes the .bin without -force, so it stops if an earlier build's files are
 # there (and would leave the old .bin looking new): clear them first

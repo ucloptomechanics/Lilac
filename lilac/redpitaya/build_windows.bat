@@ -2,17 +2,23 @@
 rem Build the levfb bitstream for a STEMlab 125-14, Zynq 7010 (Z10) or 7020 (Z20).
 rem Usage, from cmd.exe:   build_windows.bat C:\path\to\RedPitaya-FPGA Z10
 rem                        build_windows.bat C:\path\to\RedPitaya-FPGA Z20
+rem                        build_windows.bat C:\path\to\RedPitaya-FPGA Z20 6        (6 channels, Z20 only)
 rem Needs XILINX_VIVADO set to the Vivado folder that contains bin\vivado.bat, and
-rem Python. The project prj\levfb_Z10 or prj\levfb_Z20 is created on first use.
+rem Python. The project prj\levfb_Z10 or prj\levfb_Z20 (prj\levfb_Z20_6ch with 6 channels) is created on first use.
 rem Output: prj\levfb_<chip>\out\red_pitaya.bin, plus the reports in the same folder.
 setlocal
 if "%~1"=="" goto :usage
 set "CHIP=%~2"
 if /i "%CHIP%"=="Z10" (set "TCL=red_pitaya_vivado_Z10.tcl") else if /i "%CHIP%"=="Z20" (set "TCL=red_pitaya_vivado_Z20_14.tcl") else goto :usage
+set "NCH=%~3"
+if "%NCH%"=="" set "NCH=5"
+if not "%NCH%"=="5" if not "%NCH%"=="6" goto :usage
+if "%NCH%"=="6" if /i not "%CHIP%"=="Z20" (echo 6 channels need the Z20 ^(the 7010 is too small^) & exit /b 1)
 set "PRJ=levfb_%CHIP%"
+if "%NCH%"=="6" set "PRJ=levfb_%CHIP%_6ch"
 if not defined XILINX_VIVADO goto :novivado
 if not exist "%XILINX_VIVADO%\bin\vivado.bat" goto :novivado
-if not exist "%~1\prj\%PRJ%" python "%~dp0setup_project.py" "%~1" %PRJ% || exit /b 1
+if not exist "%~1\prj\%PRJ%" python "%~dp0setup_project.py" "%~1" %PRJ% %NCH% || exit /b 1
 cd /d "%~1" || exit /b 1
 rem Red Pitaya's script writes the .bin without -force, so it stops if an earlier build's files are
 rem there (and would leave the old .bin looking new): clear them first
@@ -25,7 +31,7 @@ echo Bitstream (%CHIP%): %CD%\prj\%PRJ%\out\red_pitaya.bin
 exit /b 0
 
 :usage
-echo Usage: build_windows.bat C:\path\to\RedPitaya-FPGA Z10^|Z20
+echo Usage: build_windows.bat C:\path\to\RedPitaya-FPGA Z10^|Z20 [5^|6]   (6: Z20 only)
 exit /b 1
 :novivado
 echo XILINX_VIVADO is not set to a folder containing bin\vivado.bat.

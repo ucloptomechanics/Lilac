@@ -65,7 +65,7 @@ class RecordingRegs:
     """Keeps the register image and the sequence of writes (tests, the demo)."""
 
     def __init__(self):
-        self.v = {rg.ID: rg.ID_VALUE}
+        self.v = {rg.ID: rg.ID_VALUE, rg.NCH_REG: rg.NCH}
         self.log = []
 
     def read(self, off):
@@ -90,6 +90,8 @@ class LevfbBoard:
         ident = self.r.read(rg.ID)
         if ident != rg.ID_VALUE:
             raise RuntimeError(f"ID reads 0x{ident:08x}, expected 0x{rg.ID_VALUE:08x}: is the levfb bitstream loaded?")
+        n = self.r.read(rg.NCH_REG) & 0xF               # the build's channels: 5, or 6 on a Z20 build
+        self.NCH = n if 1 <= n <= rg.NCH_MAX else rg.NCH    # (older bitstreams read 0: 5)
         self._ctrl = self.r.read(rg.CTRL) & 7
         self.channels = {}                      # k -> description, for status and the simulation
         self.routes = {}                        # k -> dict(lin=(w1, w2), par=(w1, w2))

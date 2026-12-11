@@ -9,7 +9,8 @@ TESTS = {"iq_channel": ("iq_channel", "test_iq_channel", ["iq_channel.v", "iq_en
          "fb_core": ("fb_core", "test_fb_core", CORE, {}),
          "review": ("fb_core", "test_review", CORE, {}),
          "timing": ("fb_core", "test_timing", CORE, {}),
-         "driver_replay": ("fb_core", "test_driver_replay", CORE, {})}
+         "driver_replay": ("fb_core", "test_driver_replay", CORE, {}),
+         "six_channels": ("fb_core", "test_six_channels", CORE, {"NCH": 6})}
 
 def main(names):
     from cocotb_tools.runner import get_runner
