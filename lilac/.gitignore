@@ -1,0 +1,7 @@
+sim_build/
+__pycache__/
+*.pyc
+results.xml
+
+# Release packages (tools/make_release.py)
+dist/

@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Simulation
+sim_build/
+results.xml
+*.vcd
+*.fst
+
+# Vivado and Red Pitaya build output (if built inside this folder)
+RedPitaya-FPGA/
+.Xil/
+*.jou
+*.log
+*.str
+*.dcp
+*.bit
+*.bin
+*.bit.bin
+
+# Data from the board, and the server's saved settings
+captures/
+*.csv
+cap*.bin
+levfb_state.json
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Release packages (tools/make_release.py)
+dist/

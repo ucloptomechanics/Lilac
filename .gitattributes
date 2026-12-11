@@ -1,0 +1,12 @@
+# Let git normalise line endings; Windows checkouts get CRLF where needed.
+* text=auto
+*.v      text eol=lf
+*.py     text eol=lf
+*.html   text eol=lf
+*.md     text eol=lf
+*.sh     text eol=lf
+*.patch  text eol=lf
+*.bat    text eol=crlf
+*.png    binary
+*.pdf    binary
+*.bin    binary

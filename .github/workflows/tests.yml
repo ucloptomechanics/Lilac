@@ -1,0 +1,50 @@
+name: simulation tests
+
+# Both programs, each in its folder. Runs when code changes (not for documentation-only
+# commits), or by hand from the Actions tab. A full run takes about 15 minutes.
+on:
+  push:
+    paths: ["lilac/**", "lilac-iq/**", ".github/workflows/**", "!**.md"]
+  pull_request:
+    paths: ["lilac/**", "lilac-iq/**", ".github/workflows/**", "!**.md"]
+  workflow_dispatch:
+
+jobs:
+  cocotb:
+    strategy:
+      fail-fast: false
+      matrix:
+        program: [lilac, lilac-iq]
+    name: ${{ matrix.program }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ${{ matrix.program }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python packages
+        run: pip install -r requirements-sim.txt
+      - name: Check the page and scripts parse
+        run: |
+          python - <<'PY'
+          import re
+          s = open("board/levfb.html").read()
+          open("/tmp/page.js", "w").write("\n".join(re.findall(r"<script>(.*?)</script>", s, re.S)))
+          PY
+          node --check /tmp/page.js
+          node --check board/spectrum.js
+          bash -n board/install_board.sh
+          bash -n redpitaya/deploy.sh && bash -n redpitaya/build_linux.sh
+          python -c "import ast; ast.parse(open('redpitaya/setup_project.py').read())"
+      - name: Calibration on the simulated particle
+        run: python board/test_calibrate.py
+      - name: Run the FPGA tests
+        env:
+          PYTHONPATH: tb
+        run: python tb/run_tests.py

@@ -1,0 +1,4 @@
+# Simulation and the demo (also needs Icarus Verilog 12: apt install iverilog)
+cocotb==2.1.0
+numpy
+scipy
