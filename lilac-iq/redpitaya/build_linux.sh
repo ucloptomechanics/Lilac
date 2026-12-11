@@ -19,9 +19,10 @@ case "$CHIP" in
   *) usage ;;
 esac
 NCH=${3:-5}
-case "$NCH" in 5|3) ;; *) echo "channels: 5 or 3" >&2; exit 1 ;; esac
+case "$NCH" in 5|3) ;; 6) [ "$CHIP" = Z20 ] || { echo "6 channels need the Z20" >&2; exit 1; } ;; *) echo "channels: 5, 3 or 6 (Z20)" >&2; exit 1 ;; esac
 PRJ=levfbIQ_$CHIP
 [ "$NCH" = 3 ] && PRJ=levfbIQ_${CHIP}_3ch
+[ "$NCH" = 6 ] && PRJ=levfbIQ_${CHIP}_6ch
 FEAT=${4:-full}
 case "$FEAT" in full|lean|nonotch) ;; *) echo "features: full, lean or nonotch" >&2; exit 1 ;; esac
 [ "$FEAT" != full ] && PRJ=${PRJ}_$FEAT
