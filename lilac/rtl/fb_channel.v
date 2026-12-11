@@ -35,7 +35,7 @@ module fb_channel #(
 );
   reg signed [18:0] acc;
   reg signed [24:0] xs;
-  reg               go;
+  (* keep = "true" *) reg go;             // per channel (not merged with the other channels' copies: shorter routes)
   wire signed [13:0] a = sel ? adc2 : adc1;
   always @(posedge clk)
     if (rst) begin

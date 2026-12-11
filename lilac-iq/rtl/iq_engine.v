@@ -40,6 +40,7 @@ module iq_engine #(
   input  wire               clk,
   input  wire               rst,
   input  wire               start,         // one clock: x_in is this sample
+  input  wire               pre,           // one clock before start (start is pre, registered)
   input  wire signed [24:0] x_in,
   input  wire        [31:0] fw, phi, psi,
   input  wire signed [24:0] k1, k2,
@@ -64,8 +65,17 @@ module iq_engine #(
       if (st == 5'd28) run <= 0;
       st <= st + 5'd1;
     end
-  wire [4:0] s = start ? 5'd0 : st;
-  wire       act = start | run;
+  // the step and 'active', as registers set one clock early (from pre): the step decode below then
+  // starts from flip-flops, not from start through a multiplexer. Each channel keeps its own copy
+  // (keep): merged across channels, one register drove all six engines across the chip and missed
+  // timing on a 6-channel Z20 build. Same values as start ? 0 : st and start | run.
+  wire [4:0] st_nx  = start ? 5'd1 : run ? st + 5'd1 : st;
+  wire       run_nx = start ? 1'b1 : run ? (st != 5'd28) : 1'b0;
+  (* keep = "true" *) reg [4:0] s;
+  (* keep = "true" *) reg       act;
+  always @(posedge clk)
+    if (rst) begin s <= 5'd0; act <= 1'b0; end
+    else begin s <= pre ? 5'd0 : st_nx; act <= pre | run_nx; end
 
   // ---------------- oscillator: sines for the next sample, looked up during this one
   reg [31:0] th, th_l;

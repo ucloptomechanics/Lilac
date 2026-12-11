@@ -80,6 +80,8 @@ the converters and actuators, which the calibration measures with the test tone.
 - Settings saved with a different number of channels are restored for the channels the board has
   (before, a sixth channel's settings on a 5-channel board stopped the whole restore).
 - The demo takes `--channels 6`.
+- **Timing**: each channel keeps its own start register (`keep`), as in Lilac IQ, where merging them
+  across channels made the 6-channel Z20 build miss timing. Same results (all FPGA tests pass).
 
 ## The name Lilac, and a guided tour (11 December 2026)
 

@@ -32,7 +32,7 @@ module iq_channel #(
 );
   reg signed [18:0] acc;
   reg signed [24:0] xs;
-  reg               go;
+  (* keep = "true" *) reg go;             // per channel (not merged with the other channels' copies)
   wire signed [13:0] a = sel ? adc2 : adc1;
   always @(posedge clk)
     if (rst) begin
@@ -48,7 +48,7 @@ module iq_channel #(
   assign mon = xs;
 
   iq_engine #(.NOTCH(NOTCH), .SVF(SVF)) u_eng (
-    .clk(clk), .rst(rst), .start(go), .x_in(xs),
+    .clk(clk), .rst(rst), .start(go), .pre(tick), .x_in(xs),
     .fw(fw), .phi(phi), .psi(psi), .k1(k1), .k2(k2), .mode(mode),
     .z1r(z1r), .z1i(z1i), .w1r(w1r), .w1i(w1i), .z2r(z2r), .z2i(z2i), .w2r(w2r), .w2i(w2i),
     .lgain(lgain), .pgain(pgain), .lshift(lshift), .pshift(pshift), .llim(llim), .plim(plim),

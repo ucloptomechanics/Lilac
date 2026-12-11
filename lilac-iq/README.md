@@ -126,6 +126,12 @@ the converters and actuators, which the calibration measures with the test tone.
 - Settings saved with a different number of channels are restored for the channels the board has
   (before, a sixth channel's settings on a 5-channel board stopped the whole restore).
 - The demo takes `--channels 6`.
+- **Timing, 6-channel Z20 build**: the first build missed by 0.245 ns (5 paths). Vivado had merged the
+  channels' identical start registers into one, which drove all six engines across the chip
+  (fan-out 913) and then through the step decode into a multiplier input. Each channel now keeps
+  its own start register, and Lilac IQ's step and 'active' signals are registered one clock early,
+  so the decode starts from flip-flops. Same results, clock for clock (all FPGA tests pass);
+  rebuild to check (`rtl/iq_engine.v`, `rtl/iq_channel.v`).
 
 ## The name Lilac, and a guided tour (11 December 2026)
 
