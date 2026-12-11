@@ -219,6 +219,11 @@
         <label class="check wide"><input id="on" type="checkbox" data-o> outputs on</label>
         <label>DC OUT1 (V)<input id="dc1" type="number" step="0.01" value="0" data-o></label>
         <label>DC OUT2 (V)<input id="dc2" type="number" step="0.01" value="0" data-o></label>
+        <label title="The lowest and highest voltage this output may ever take (the outputs span -1 to +1 V): the FPGA holds it there whatever the feedback, the test tone or the DC level ask for, e.g. 0 to 1 V for a driver input that takes no negative voltage. -1 and +1: no limit. In IQ drive they limit the I and Q levels. With the outputs off, both are at 0 V.">OUT1 lowest (V)<input id="l1lo" type="number" step="0.01" min="-1" max="1" value="-1" data-o></label>
+        <label title="The lowest and highest voltage this output may ever take (the outputs span -1 to +1 V): the FPGA holds it there whatever the feedback, the test tone or the DC level ask for, e.g. 0 to 1 V for a driver input that takes no negative voltage. -1 and +1: no limit. In IQ drive they limit the I and Q levels. With the outputs off, both are at 0 V.">OUT1 highest (V)<input id="l1hi" type="number" step="0.01" min="-1" max="1" value="1" data-o></label>
+        <label title="The lowest and highest voltage this output may ever take (the outputs span -1 to +1 V): the FPGA holds it there whatever the feedback, the test tone or the DC level ask for, e.g. 0 to 1 V for a driver input that takes no negative voltage. -1 and +1: no limit. In IQ drive they limit the I and Q levels. With the outputs off, both are at 0 V.">OUT2 lowest (V)<input id="l2lo" type="number" step="0.01" min="-1" max="1" value="-1" data-o></label>
+        <label title="The lowest and highest voltage this output may ever take (the outputs span -1 to +1 V): the FPGA holds it there whatever the feedback, the test tone or the DC level ask for, e.g. 0 to 1 V for a driver input that takes no negative voltage. -1 and +1: no limit. In IQ drive they limit the I and Q levels. With the outputs off, both are at 0 V.">OUT2 highest (V)<input id="l2hi" type="number" step="0.01" min="-1" max="1" value="1" data-o></label>
+        <span class="tiny wide" id="lim_note" hidden></span>
         <label>IQ amplitude<input id="a0" type="number" step="0.05" value="0.7" data-o></label>
         <label>IQ phase (rad)<input id="phase0" type="number" step="0.1" value="0" data-o></label>
       </div>
@@ -752,6 +757,11 @@ const BOARD_FIELDS = [                         // element, where the board keeps
   ["on", (d) => d.output.on, (v) => ["/api/output", { on: v }]],
   ["dc1", (d) => d.output.dc1, (v) => ["/api/output", { dc1: +v }]],
   ["dc2", (d) => d.output.dc2, (v) => ["/api/output", { dc2: +v }]],
+  // output limits: [lowest, highest] volts; each box sends the pair with the other box as shown
+  ["l1lo", (d) => (d.output.lim1 || [-1, 1])[0], (v) => ["/api/output", { lim1: [+v, +$("l1hi").value] }]],
+  ["l1hi", (d) => (d.output.lim1 || [-1, 1])[1], (v) => ["/api/output", { lim1: [+$("l1lo").value, +v] }]],
+  ["l2lo", (d) => (d.output.lim2 || [-1, 1])[0], (v) => ["/api/output", { lim2: [+v, +$("l2hi").value] }]],
+  ["l2hi", (d) => (d.output.lim2 || [-1, 1])[1], (v) => ["/api/output", { lim2: [+$("l2lo").value, +v] }]],
   ["a0", (d) => d.output.a0, (v) => ["/api/output", { a0: +v }]],
   ["phase0", (d) => d.output.phase0, (v) => ["/api/output", { phase0: +v }]],
   ["tt_f", (d) => d.tone.freq / 1e3, (v) => ["/api/tone", { freq: +v * 1e3 }]],
@@ -812,6 +822,12 @@ async function load(fillAll) {
 function status(d) {
   $("status").textContent = d.demo ? "demo" : "";
   $("p_mode").textContent = d.output.mode === "iq" ? "IQ drive" : "direct";
+  { const lim = ["lim1", "lim2"].some((k) => d.output[k] && (d.output[k][0] > -1 || d.output[k][1] < 1));
+    $("lim_note").hidden = d.has_limits !== false && !lim;
+    $("lim_note").textContent = d.has_limits === false
+      ? "This bitstream cannot hold the outputs to limits: install the new one (Software) before setting them."
+      : `Held to: OUT1 ${(d.output.lim1 || [-1, 1]).map((v) => (+v).toFixed(2)).join(" to ")} V, OUT2 ${(d.output.lim2 || [-1, 1]).map((v) => (+v).toFixed(2)).join(" to ")} V.`;
+    $("lim_note").style.color = d.has_limits === false ? "var(--warn)" : ""; }
   $("tt_a_l").textContent = d.output.mode === "iq" ? "Amplitude (rad, phase)" : "Amplitude (V)";
   $("p_out").textContent = d.output.on ? "outputs on" : "outputs off";
   $("p_out").className = "pill " + (d.output.on ? "ok" : "warn");
@@ -2387,7 +2403,7 @@ const TOUR = [
   { t: () => $("b_quiet").parentElement, h: "Quiet, Sync, Shut down",
     b: "<b>Quiet</b> pauses everything this page asks of the board: captures add a little noise, and the feedback runs on without them. <b>Sync</b> takes the page's own settings (plot, fields) from another window. <b>Shut down</b> switches the outputs off and powers the board down cleanly: use it before unplugging." },
   { t: () => secOf("mode"), h: "Outputs",
-    b: "<b>Direct</b>: OUT1 and OUT2 carry the mixer sums S1 and S2, for electrodes or a driver's amplitude input. <b>IQ drive</b>: S1 sets the phase and S2 the amplitude of an AOM drive. The DC levels (or IQ amplitude and phase) set the resting point. Leave <b>outputs on</b> unticked until a channel is calibrated." },
+    b: "<b>Direct</b>: OUT1 and OUT2 carry the mixer sums S1 and S2, for electrodes or a driver's amplitude input. <b>IQ drive</b>: S1 sets the phase and S2 the amplitude of an AOM drive. The DC levels (or IQ amplitude and phase) set the resting point. <b>Lowest</b> and <b>highest</b> hold each output inside a range, e.g. 0 to 1 V for a driver that takes no negative voltage. Leave <b>outputs on</b> unticked until a channel is calibrated." },
   { t: () => secOf("jp1"), h: "Inputs",
     b: "Set these as the jumpers are on the board: LV ±1 V or HV ±20 V. Gains in V/V and spectra in V/√Hz are worked out with them." },
   { t: () => secOf("shape"), h: "Particle and gas",

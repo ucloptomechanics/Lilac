@@ -114,6 +114,21 @@ the converters and actuators, which the calibration measures with the test tone.
 * Demo: `POST /api/demo {"mode": 0, "f": 121000}` moves a simulated mode, to try tracking
   and follow without hardware.
 
+## 1.0.2: output limits (11 December 2026)
+
+- **Outputs** has **OUT1 lowest / highest** and **OUT2 lowest / highest** (volts, -1 to +1 V): the
+  FPGA holds each DAC code inside its range whatever the feedback, the test tone or the DC level
+  ask for, e.g. 0 to 1 V for a driver input that takes no negative voltage. In IQ drive they hold
+  the I and Q levels. Outputs off is 0 V, as before. The limits are saved and restored with the
+  other settings.
+- Registers `LIM1`, `LIM2` (0x038, 0x03C: [13:0] lowest, [29:16] highest, DAC LSB; reset to the
+  full range). Bitstreams with them set bit 10 of `NCH_REG`; with an older bitstream the page says
+  so, and the outputs will not switch on while a limit is set. The FPGA ID is unchanged.
+- The limit is one register stage after the output sum, so the loop is 8 ns longer (one clock);
+  the calibration's loop step measures it with the rest. **New bitstreams are needed** for the limits.
+- Simulated: with OUT1 held to 0 to +0.5 V, every output sample is the limited sum, and the range
+  reached is exactly 0 .. 4096 (`tb/test_review.py`, `output_limits`).
+
 ## 1.0.1: six channels on the Z20; a start-up fix (11 December 2026)
 
 - **1.0.0 does not start** (`NameError: updater` in the default settings): fixed in 1.0.1. A board

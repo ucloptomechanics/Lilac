@@ -47,7 +47,7 @@ def _order(v, default=4):
 
 def default_state(nch: int = 5) -> dict:
     return dict(
-        output=dict(mode="direct", on=False, dc1=0.0, dc2=0.0, a0=0.7, phase0=0.0),
+        output=dict(mode="direct", on=False, dc1=0.0, dc2=0.0, a0=0.7, phase0=0.0, lim1=[-1.0, 1.0], lim2=[-1.0, 1.0]),
         tone=dict(freq=0.0, amplitude=0.0),
         inputs={"1": "LV", "2": "LV"},                 # jumpers: LV +-1 V, HV +-20 V
         particle=dict(shape="sphere", diameter_nm=143.0, material="silica (Stöber)"),
@@ -169,7 +169,7 @@ class Controller:
         o = st["output"]
         o["on"] = running
         try:
-            self.b.set_mode(o["mode"]); self.b.set_dc(o["dc1"], o["dc2"]); self.b.set_iq(o["a0"], o["phase0"])
+            self._apply_limits(); self.b.set_mode(o["mode"]); self.b.set_dc(o["dc1"], o["dc2"]); self.b.set_iq(o["a0"], o["phase0"])
             for k, c in st["channels"].items():
                 if c.get("configured"):
                     self._program(int(k), c)
@@ -233,7 +233,7 @@ class Controller:
             raise RuntimeError(f"reloading did not work (overlay.sh {self.OVERLAY}: {(r.stderr or r.stdout).strip()[-200:]})")
         with self.lock:
             st, o = self.state, self.state["output"]
-            self.b.set_mode(o["mode"]); self.b.set_dc(o["dc1"], o["dc2"]); self.b.set_iq(o["a0"], o["phase0"])
+            self._apply_limits(); self.b.set_mode(o["mode"]); self.b.set_dc(o["dc1"], o["dc2"]); self.b.set_iq(o["a0"], o["phase0"])
             for k, c in st["channels"].items():
                 if c.get("configured"):
                     self._program(int(k), c)
@@ -276,6 +276,7 @@ class Controller:
         st["access"] = dict(password=auth.has_password(self.auth_root), keys=auth.list_keys(self.auth_root)
                             if auth.has_password(self.auth_root) else [])
         st["https_port"] = getattr(self, "https_port", None)
+        st["has_limits"] = bool(getattr(self.b, "HAS_LIMITS", False))   # the bitstream holds the output limits
         st["tls"] = dict(getattr(self, "tls_info", None) or {})
         st["software"] = self.software()
         st["record"] = dict(getattr(self, "rec", None) or {})
@@ -351,15 +352,31 @@ class Controller:
         b, o = self.b, self.state["output"]
         was = bool(o["on"])
         with self.lock:
+            for k in ("lim1", "lim2"):                    # [lowest, highest], volts on the ±1 V outputs
+                if k in p:
+                    lo, hi = (max(-1.0, min(1.0, float(x))) for x in p[k])
+                    if lo >= hi:
+                        raise ValueError(f"OUT{k[-1]}: the lowest level must be below the highest")
+                    o[k] = [lo, hi]
+            limited = any(list(o.get(k, [-1.0, 1.0])) != [-1.0, 1.0] for k in ("lim1", "lim2"))
+            if p.get("on", o["on"]) and limited and not getattr(b, "HAS_LIMITS", False):
+                raise ValueError("this bitstream cannot hold the outputs to their limits: install the new "
+                                 "bitstream (Software), or set the limits back to -1 to +1 V")
             o.update({k: p[k] for k in ("mode", "on", "dc1", "dc2", "a0", "phase0") if k in p})
+            self._apply_limits()
             b.set_mode(o["mode"])
             b.set_dc(float(o["dc1"]), float(o["dc2"]))
             b.set_iq(float(o["a0"]), float(o["phase0"]))
             b.outputs(bool(o["on"]))
             self._save()
-        changed = ", ".join(f"{k} {p[k]}" for k in ("mode", "dc1", "dc2", "a0", "phase0") if k in p)
+        changed = ", ".join(f"{k} {p[k]}" for k in ("mode", "dc1", "dc2", "a0", "phase0", "lim1", "lim2") if k in p)
         turned = "" if bool(o["on"]) == was else ("outputs switched ON" if o["on"] else "outputs switched OFF")
         self.say("output: " + "; ".join(x for x in (turned, changed) if x) + (f" (from {who})" if who else ""))
+
+    def _apply_limits(self):
+        """The outputs' limits to the FPGA (a bitstream without them ignores the registers)."""
+        o = self.state["output"]
+        self.b.set_limits(tuple(o.get("lim1") or (-1.0, 1.0)), tuple(o.get("lim2") or (-1.0, 1.0)))
 
     def _notches(self, k, c):
         """The channel's notches: those typed, then (with auto) the other labelled

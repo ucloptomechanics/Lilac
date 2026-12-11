@@ -40,6 +40,21 @@ Software releases are tagged `lilac-v…` and `lilac-iq-v…`, and the bitstream
 release tagged `bitstreams`. To build from source (Vivado, Red Pitaya's FPGA project), see
 each folder's README.
 
+## Building the bitstreams
+
+All four published builds in one unattended run (each takes a while), with each one's timing
+checked:
+
+```
+python build_all_bitstreams.py C:\Users\<you>\RedPitaya-FPGA --vivado C:\Xilinx\<version>\Vivado
+```
+
+It builds Lilac 5 channels (Z10) and 6 channels (Z20), and Lilac IQ 3 channels (Z10) and
+6 channels (Z20), each from a fresh project. The bitstreams, timing reports and logs go in
+`bitstreams\<date-time>\`, with `summary.txt` giving the result and worst slack of each.
+`--publish ucloptomechanics/Lilac` also lists each build that met timing as held, and
+`--only lilac-iq-z20-6ch` builds just one. See `python build_all_bitstreams.py --help`.
+
 Inside each version, the install folder, service and file names keep their earlier names:
 `levfb` for Lilac and `levfbiq` for Lilac IQ.
 

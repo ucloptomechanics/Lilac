@@ -9,6 +9,8 @@ DC1, DC2 = 0x010, 0x014 # direct-mode DC levels, DAC LSB (signed 14 bit)
 TT_FW, TT_AMP = 0x018, 0x01C   # test tone: frequency word; amplitude, fraction * 2^24 (of full scale / half a turn)
 M11, M12, M21, M22 = 0x020, 0x024, 0x028, 0x02C   # IQ 2x2 correction, Q2.16
 OFF_I, OFF_Q = 0x030, 0x034
+LIM1, LIM2 = 0x038, 0x03C   # output limits, DAC LSB (signed 14 bit): [13:0] lowest, [29:16] highest (reset: full range);
+                            # bitstreams with them set NCH_REG bit 10 (before 11 Dec 2026: no limits)
 S1, S2 = 0x040, 0x044   # mixer sums now (read), Q1.31
 CH_BASE, CH_STRIDE = 0x100, 0x040
 CH_CFG, CH_LGAIN, CH_LSHIFT, CH_LLIM = 0x00, 0x04, 0x08, 0x0C    # CFG: bit0 input (IN2)

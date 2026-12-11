@@ -69,19 +69,50 @@ async def direct_outputs_clamp(dut):
         await bus.write(off, v)
     # every output sample must equal the clamped sum of S1, the tone and the DC level
     dc = round(0.9 * 8191)
-    n, wrong, worst, prev = 32 * 1200, 0, None, None
+    n, wrong, worst, prev, prev2 = 32 * 1200, 0, None, None, None
     hi = lo = 0
     for t in range(n):
         dut.adc_a_i.value = M(round(4000 * math.sin(2 * math.pi * 120e3 * t / lm.FS)), 14)
         await FallingEdge(dut.clk_i)
         if t > n // 2:
             v = dut.dac_a_o.value.to_signed()
-            if prev is not None and v != prev:
+            if prev2 is not None and v != prev2:
                 wrong += 1
-                worst = worst or (v, prev)
+                worst = worst or (v, prev2)
             hi, lo = max(hi, v), min(lo, v)
-        # the output register takes this clock's S1 + tone at the next edge
-        prev = lm.direct_out(dut.s1.value.to_signed(), dc, dut.tone.value.to_signed())
+        # the output register takes this clock's S1 + tone at the next edge, and the limit stage
+        # (LIM1, here the full range) passes it on one edge later
+        prev2, prev = prev, lm.direct_out(dut.s1.value.to_signed(), dc, dut.tone.value.to_signed())
     dut._log.info(f"OUT1 overdriven with a +0.9 DC level: range {lo} .. {hi}; {wrong} samples differ from the "
                   f"clamped sum" + (f" (first: got {worst[0]}, expected {worst[1]})" if worst else ""))
     assert wrong == 0 and hi == 8191
+
+
+@cocotb.test()
+async def output_limits(dut):
+    """LIM1 = 0 V to +0.5 V: OUT1 never leaves that range, and inside it follows the sum unchanged;
+    OUT2, left at the full range, is untouched."""
+    bus = await start(dut)
+    rec = lb.RecordingRegs(); b = lb.LevfbBoard(rec)
+    b.set_mode("direct"); b.outputs(True)
+    b.configure_channel(0, 120e3, linear_gain=5e-3, phase_deg=0, linear_limit=0.999)
+    b.route(0, lin=(1.0, 1.0)); b.set_dc(0.2, 0.0); b.set_test_tone(50e3, 0.3)
+    b.set_limits((0.0, 0.5), (-1.0, 1.0)); b.commit()
+    for off, v in rec.log:
+        await bus.write(off, v)
+    lo_c, hi_c = 0, round(0.5 * 8191)
+    dc = round(0.2 * 8191)
+    n, wrong, prev, prev2 = 32 * 600, 0, None, None
+    seen = []
+    for t in range(n):
+        dut.adc_a_i.value = M(round(4000 * math.sin(2 * math.pi * 120e3 * t / lm.FS)), 14)
+        await FallingEdge(dut.clk_i)
+        if t > n // 2:
+            v = dut.dac_a_o.value.to_signed(); seen.append(v)
+            if prev2 is not None and v != max(lo_c, min(hi_c, prev2)):
+                wrong += 1
+        prev2, prev = prev, lm.direct_out(dut.s1.value.to_signed(), dc, dut.tone.value.to_signed())
+    rd = await bus.read(rg.LIM1)
+    dut._log.info(f"OUT1 limited to {lo_c}..{hi_c}: range {min(seen)} .. {max(seen)}; {wrong} samples differ; LIM1 reads {rd:#010x}")
+    assert min(seen) == lo_c and max(seen) == hi_c and wrong == 0
+    assert (await bus.read(rg.NCH_REG)) >> 10 & 1 == 1

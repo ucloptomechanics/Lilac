@@ -65,7 +65,7 @@ class RecordingRegs:
     """Keeps the register image and the sequence of writes (tests, the demo)."""
 
     def __init__(self):
-        self.v = {rg.ID: rg.ID_VALUE, rg.NCH_REG: rg.NCH | 3 << 8}
+        self.v = {rg.ID: rg.ID_VALUE, rg.NCH_REG: rg.NCH | 3 << 8 | 1 << 10}
         self.log = []
 
     def read(self, off):
@@ -95,6 +95,7 @@ class LevfbBoard:
         self.NCH = n if 1 <= n <= getattr(rg, "NCH_MAX", rg.NCH) else rg.NCH   # 5; 3 (Z10) or 6 (Z20) in other builds
         self.NOTCHES = 2 if v & (1 << 8) else 0
         self.HAS_SVF = bool(v & (1 << 9))
+        self.HAS_LIMITS = bool(v & (1 << 10))           # output limits (LIM1, LIM2) in this bitstream
         self._ctrl = self.r.read(rg.CTRL) & 7
         self.channels = {}                      # k -> description, for status and the simulation
         self.routes = {}                        # k -> dict(lin=(w1, w2), par=(w1, w2))
@@ -122,6 +123,18 @@ class LevfbBoard:
         """Direct mode DC levels, fractions of full scale."""
         self.r.write(rg.DC1, _s(round(out1 * 8191), 14))
         self.r.write(rg.DC2, _s(round(out2 * 8191), 14))
+
+    def set_limits(self, out1=(-1.0, 1.0), out2=(-1.0, 1.0)) -> None:
+        """The lowest and highest level each output may take, fractions of full scale (volts on the
+        ±1 V outputs): the FPGA holds every DAC code between them, whatever the feedback, tone or DC
+        level ask for. In IQ drive they hold the I and Q codes. (-1, 1) is no limit."""
+        def code(v):
+            return -8192 if v <= -1.0 else 8191 if v >= 1.0 else round(v * 8191)
+        for addr, (lo, hi) in ((rg.LIM1, out1), (rg.LIM2, out2)):
+            lo, hi = code(float(lo)), code(float(hi))
+            if lo > hi:
+                raise ValueError("an output's lowest level is above its highest")
+            self.r.write(addr, (_s(hi, 14) << 16) | _s(lo, 14))
 
     def set_iq(self, amplitude: float = 0.7, phase0: float = 0.0, matrix=((1, 0), (0, 1)),
                offsets=(0.0, 0.0)) -> None:

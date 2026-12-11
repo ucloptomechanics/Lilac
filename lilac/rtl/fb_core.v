@@ -205,8 +205,21 @@ module fb_core #(
     .am_depth(16'd0), .m11(m11), .m12(m12), .m21(m21), .m22(m22), .off_i(off_i), .off_q(off_q),
     .dac_i(iq_i), .dac_q(iq_q));
 
-  assign dac_a_o = !out_en ? 14'sd0 : mode_iq ? iq_i : dir1;
-  assign dac_b_o = !out_en ? 14'sd0 : mode_iq ? iq_q : dir2;
+  // output limits (LIM1, LIM2): each DAC code is held between its low and high limit, whatever the
+  // feedback, tone or DC asks for (e.g. 0 to 1 V for a driver input that takes no negative voltage).
+  // One register stage (8 ns) so the comparisons stay off the DAC's timing path. Outputs off: 0 V.
+  reg signed [13:0] lim1_lo, lim1_hi, lim2_lo, lim2_hi;
+  reg signed [13:0] out_a, out_b;
+  wire signed [13:0] raw_a = mode_iq ? iq_i : dir1;
+  wire signed [13:0] raw_b = mode_iq ? iq_q : dir2;
+  always @(posedge clk)
+    if (rst) begin out_a <= 0; out_b <= 0; end
+    else begin
+      out_a <= !out_en ? 14'sd0 : (raw_a > lim1_hi) ? lim1_hi : (raw_a < lim1_lo) ? lim1_lo : raw_a;
+      out_b <= !out_en ? 14'sd0 : (raw_b > lim2_hi) ? lim2_hi : (raw_b < lim2_lo) ? lim2_lo : raw_b;
+    end
+  assign dac_a_o = out_a;
+  assign dac_b_o = out_b;
 
   // ---------------- sync pulses between boards
   wire        sync_rise, sync_marker, sync_alive;
@@ -285,6 +298,7 @@ module fb_core #(
     if (rst) begin
       mode_iq <= 0; tt_free <= 0; out_en <= 0; commit <= 0; a0 <= 0; phase0 <= 0; tt_fw <= 0; tt_amp <= 0;
       dc1 <= 0; dc2 <= 0; m11 <= 18'sd65536; m12 <= 0; m21 <= 0; m22 <= 18'sd65536; off_i <= 0; off_q <= 0;
+      lim1_lo <= -14'sd8192; lim1_hi <= 14'sd8191; lim2_lo <= -14'sd8192; lim2_hi <= 14'sd8191;
       ch_sel <= 0; coef_lo <= 0; coef_we <= 0; coef_ch <= 0; coef_sec <= 0; coef_idx <= 0; coef_data <= 0;
       for (i = 0; i < NCH; i = i + 1) begin
         ch_lsel[i] <= 0; ch_asel[i] <= 0; ch_bsel[i] <= 0; ch_lgain[i] <= 0; ch_pgain[i] <= 0;
@@ -316,6 +330,8 @@ module fb_core #(
           12'h02C: m22 <= sys_wdata[17:0];
           12'h030: off_i <= sys_wdata[15:0];
           12'h034: off_q <= sys_wdata[15:0];
+          12'h038: begin lim1_lo <= sys_wdata[13:0]; lim1_hi <= sys_wdata[29:16]; end   // OUT1 limits
+          12'h03C: begin lim2_lo <= sys_wdata[13:0]; lim2_hi <= sys_wdata[29:16]; end   // OUT2 limits
           12'h0C0: cap_base    <= {sys_wdata[31:7], 7'd0};
           12'h0C4: cap_nfast   <= {sys_wdata[31:5], 5'd0};
           12'h0C8: cap_nstream <= {sys_wdata[31:2], 2'd0};
@@ -375,6 +391,8 @@ module fb_core #(
           12'h004: sys_rdata <= {29'd0, tt_free, out_en, mode_iq};
           12'h008: sys_rdata <= {16'd0, a0};
           12'h00C: sys_rdata <= phase0;
+          12'h038: sys_rdata <= {2'd0, lim1_hi, 2'd0, lim1_lo};
+          12'h03C: sys_rdata <= {2'd0, lim2_hi, 2'd0, lim2_lo};
           12'h040: sys_rdata <= s1;
           12'h044: sys_rdata <= s2;
           12'h0C0: sys_rdata <= cap_base;
@@ -390,7 +408,7 @@ module fb_core #(
           12'h0EC: sys_rdata <= cs_ticks[63:32];
           12'h0F0: sys_rdata <= {21'd0, str_chb, 1'b0, str_cha, src_b, src_a};
           12'h0F4: sys_rdata <= {16'd0, str_dec};
-          12'h0FC: sys_rdata <= {28'd0, NCH[3:0]};          // channels in this build (5; 6 on a Z20 build)
+          12'h0FC: sys_rdata <= {21'd0, 1'b1, 6'd0, NCH[3:0]};   // channels in this build (5; 6 on a Z20 build); [10] output limits
           12'h320: sys_rdata <= {30'd0, sync_out_en, sync_primary};
           12'h324: sys_rdata <= sync_period;
           12'h328: sys_rdata <= {16'd0, sync_width};
