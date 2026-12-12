@@ -114,6 +114,12 @@ the converters and actuators, which the calibration measures with the test tone.
 * Demo: `POST /api/demo {"mode": 0, "f": 121000}` moves a simulated mode, to try tracking
   and follow without hardware.
 
+## 1.0.4: the top bar on narrower windows (12 December 2026)
+
+- The accent and trace colours, the plot text size and the line thickness are under **Appearance**
+  in the top bar. The bar stays on one row down to about 1040 px wide: the unopened tabs shorten
+  (their full names show on hover) before anything wraps. Page only; no FPGA change.
+
 ## 1.0.3: more vacuum gauges (12 December 2026)
 
 - **Gauge** in the gas panel now covers Pfeiffer TPG controllers, Pfeiffer Vacuum protocol

@@ -22,7 +22,20 @@
   body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.35 var(--sans); display:flex; flex-direction:column; min-height:640px; }
   header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:0 16px; min-height:48px; border-bottom:1px solid var(--line); background:var(--head); }
   header .title { font-weight:600; font-size:15px; letter-spacing:.01em; }
-  nav.tabs { display:flex; gap:2px; align-self:stretch; }
+  nav.tabs { display:flex; gap:2px; align-self:stretch; min-width:0; flex:0 1 auto; }
+  nav.tabs button { min-width:4.8em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:0 1 auto; display:block !important; min-height:46px; }
+  nav.tabs button.active { flex-shrink:0; }             /* the open tab keeps its full name; the others shorten first */
+  header { position:relative; } header > .title, header > div:last-of-type { flex:none; }
+  header { flex-wrap:nowrap; } nav.tabs { flex-shrink:100; }  /* one row: the unopened tabs shorten first, then the status text */
+  header .pills { align-items:center; min-width:0; flex:0 1 auto; flex-wrap:nowrap; overflow:hidden; } header .pill { flex:none; }
+  #status { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  @media (max-width: 1040px) { header { flex-wrap:wrap; } header .pills { flex-wrap:wrap; } }
+  details.appear { position:relative; flex:none; } details.appear > summary { cursor:pointer; list-style:none; padding:5px 10px; border:1px solid var(--line); border-radius:6px; color:var(--ink2); white-space:nowrap; user-select:none; }
+  details.appear > summary::-webkit-details-marker { display:none; } details.appear > summary::after { content:" ▾"; color:var(--mute); }
+  details.appear[open] > summary { border-color:var(--accent); color:var(--ink); }
+  .appear_box { position:absolute; right:0; top:calc(100% + 6px); z-index:60; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; display:grid; gap:10px; box-shadow:0 8px 24px rgba(0,0,0,.35); white-space:nowrap; }
+  .appear_box .swatches span, .appear_box .pfctl > span:first-child { display:inline-block; width:5.5em; }
+  @media (max-width: 1150px) { header { gap:6px 10px; padding:0 10px; } nav.tabs button { padding:0 8px; } header button { padding-left:9px; padding-right:9px; } }
   nav.tabs button { display:flex; align-items:center; padding:0 12px; background:transparent; border:none; border-bottom:2px solid transparent; border-radius:0; color:var(--mute); font:inherit; cursor:pointer; }
   nav.tabs button.active { color:var(--ink); border-bottom-color:var(--accent); }
   .pills { display:flex; flex-wrap:wrap; gap:8px; }
@@ -210,14 +223,17 @@
 <body>
 <header>
   <span class="title" title="Lilac: Live Interface for Levitation and Active Cooling">Lilac</span>
-  <nav class="tabs" aria-label="Views"><button data-tab="control" class="active">Control</button><button data-tab="path">Signal path</button><button data-tab="filters">Filters and tuning</button><button data-tab="guide">How to cool a particle</button></nav>
+  <nav class="tabs" aria-label="Views"><button data-tab="control" title="Control" class="active">Control</button><button data-tab="path" title="Signal path">Signal path</button><button data-tab="filters" title="Filters and tuning">Filters and tuning</button><button data-tab="guide" title="How to cool a particle">How to cool a particle</button></nav>
   <div class="pills"><span class="pill" id="p_mode">direct</span><span class="pill warn" id="p_out">outputs off</span><span class="pill mono" id="p_press"></span><span class="small" id="status"></span></div>
-  <div style="margin-left:auto; display:flex; align-items:center; gap:14px; flex-wrap:wrap">
+  <details class="appear" id="appear" style="margin-left:auto">
+    <summary title="Accent and trace colours, plot text size and line thickness (kept in this browser)">Appearance</summary>
+    <div class="appear_box">
     <div class="swatches" role="group" aria-label="Accent colour" id="acc_sw"><span>Accent</span></div>
     <div class="swatches" role="group" aria-label="Trace colour" id="tr_sw"><span>Trace</span></div>
     <div class="pfctl" role="group" aria-label="Plot text size" title="The size of the text on the plots (and their margins), for legible screenshots. Kept in this browser. The whole page: Ctrl + and Ctrl −"><span>Plot text</span><button id="pf_dn" type="button" aria-label="Smaller plot text">A−</button><span id="pf_v">100%</span><button id="pf_up" type="button" aria-label="Larger plot text">A+</button></div>
     <div class="pfctl" role="group" aria-label="Plot line thickness" title="The thickness of the data lines and markers on every plot (the grid stays thin), for legible screenshots. Kept in this browser."><span>Lines</span><button id="lw_dn" type="button" aria-label="Thinner plot lines">−</button><span id="lw_v">100%</span><button id="lw_up" type="button" aria-label="Thicker plot lines">+</button></div>
-  </div>
+    </div>
+  </details>
   <div style="display:flex; gap:8px">
     <button id="b_tour" title="A short guided tour of the page (it changes nothing)">Tour</button>
     <button id="b_quiet" title="Pause everything this page asks of the board (spectrum, refresh): requests and captures add noise to the inputs and outputs. The feedback keeps running in the FPGA.">Quiet</button>
@@ -2383,6 +2399,8 @@ const pfStep = (d) => {
   try { localStorage.setItem("levfb.plotfont", JSON.stringify(PF)); } catch (e) { /* private mode */ }
   pfShowAll();
 };
+document.addEventListener("click", (ev) => { const a = $("appear"); if (a.open && !a.contains(ev.target)) a.open = false; });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") $("appear").open = false; });
 $("pf_dn").onclick = () => pfStep(-1); $("pf_up").onclick = () => pfStep(1);
 $("pf_v").textContent = Math.round(PF * 100) + "%";
 const LW_STEPS = [0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4];
