@@ -45,7 +45,7 @@ def default_state(nch: int = 5) -> dict:
         inputs={"1": "LV", "2": "LV"},                 # jumpers: LV +-1 V, HV +-20 V
         particle=dict(shape="sphere", diameter_nm=143.0, material="silica (Stöber)"),
         gas=dict(gas="N2", pressure_mbar=1.0, temperature_K=295.0,
-                 live=False, port="/dev/ttyUSB0", address=1, units="mbar"),   # live: read the Hornet gauge (units: as it is set)
+                 live=False, port="/dev/ttyUSB0", address=1, units="mbar", driver="hornet", channel=1, baud=0),   # live: read the Hornet gauge (units: as it is set)
         channels={str(k): dict(label=LABELS[k], configured=False, enabled=False, f0=0.0, input=1, q=10.0, order=4,
                                linear_gain=0.0, phase_deg=-90.0, linear_limit=0.5,
                                parametric_gain=0.0, parametric_limit=0.2, lin=[1.0, 0.0], par=[0.0, 0.0],
@@ -69,6 +69,7 @@ class Controller:
         self.state_file = state_file
         self.state = default_state(getattr(board, "NCH", 5))
         self.rev = 0                                    # bumped on every change (for Sync)
+        self.gauge_job = dict(running=False)                # the gauge search (Find gauge)
         self.gauge = dict(mbar=None, t=0.0, error=None)  # the live reading (not saved: spares the SD card)
         self._fpga = dict(ok=True, id=None, t=0.0)
         self._load()
@@ -87,24 +88,25 @@ class Controller:
     # ---- the vacuum gauge ---------------------------------------------------------
     def _poll_gauge(self):
         import gauge as gmod
-        dev, opened_for, fake = None, None, None
+        dev, opened_for = None, None
+        self._fakes = getattr(self, "_fakes", {})
         while True:
             g = self.state["gas"]
-            want = (g.get("port"), int(g.get("address", 1)), g.get("units", "mbar")) if g.get("live") else None
+            want = (g.get("port"), int(g.get("address", 1)), g.get("units", "mbar"), g.get("driver") or "hornet",
+                    int(g.get("channel", 1) or 1), int(g.get("baud", 0) or 0)) if g.get("live") else None
+            if getattr(self, "_gauge_pause", False):            # a search has the ports
+                want = None
             if want != opened_for and dev is not None:
                 dev.close(); dev = None
             if want is None:
                 opened_for = None
-                time.sleep(0.5)
+                self._gauge_idle = True
+                time.sleep(0.3)
                 continue
+            self._gauge_idle = False
             try:
                 if dev is None:
-                    port = want[0]
-                    if port == "demo" and self.sim is not None:      # a stand-in gauge for the demo
-                        fake = fake or gmod.FakeHornet(0.75, want[1])
-                        self._fake_gauge = fake
-                        port = fake.port
-                    dev = gmod.HornetGauge(port, want[1], units=want[2])
+                    dev = gmod.open_driver(dict(g, port=self.gauge_port(want[0])))
                     opened_for = want
                 p = dev.pressure_mbar()
                 self.gauge = dict(mbar=p, t=time.time(), error=None)
@@ -112,8 +114,8 @@ class Controller:
             except Exception as e:                              # unplugged, off, wrong set-up: retry
                 msg = str(e)
                 if isinstance(e, FileNotFoundError):
-                    msg = (f"no adapter at {want[0]}: is the USB-RS485 adapter plugged in? "
-                           "(ls /dev/ttyUSB* on the board shows the ports)")
+                    msg = (f"no adapter at {want[0]}: is the USB serial adapter plugged in? "
+                           "(Find gauge lists the ports)")
                 elif isinstance(e, PermissionError):
                     msg = f"no permission to open {want[0]}"
                 self.gauge = dict(mbar=self.gauge.get("mbar"), t=self.gauge.get("t", 0.0), error=msg)
@@ -121,6 +123,131 @@ class Controller:
                     dev.close()
                 dev, opened_for = None, None
                 time.sleep(2.0)
+
+    def gauge_port(self, port):
+        """The device behind a port name: the demo's pretend controllers live on pseudo-terminals."""
+        import gauge as gmod
+        if self.sim is None or not str(port).startswith("demo"):
+            return port
+        key = "demo:hornet" if port == "demo" else port
+        if key not in gmod.DEMO:
+            raise gmod.GaugeError(f"no pretend gauge called {port}")
+        self._fakes = getattr(self, "_fakes", {})
+        if key not in self._fakes:
+            self._fakes[key] = gmod.DEMO[key]()
+        return self._fakes[key].port
+
+    # ---- finding a gauge: adapters, their check, and the search (read-only: see gauge.py) ----
+    def gauge_ports(self):
+        import gauge as gmod
+        ports = gmod.list_ports()
+        if self.sim is not None:
+            ids = getattr(self, "_demo_adapter", {})
+            ports += [dict(port=k, name="pretend " + k[5:], vendor="", product="", serial=ids.get(k, ""), driver="demo", kind="",
+                           id="demo::" + ids.get(k, "")) for k in gmod.DEMO]
+        return dict(ports=ports, families=gmod.FAMILIES, analogue=gmod.ANALOGUE, not_searched=gmod.NOT_SEARCHED,
+                    last=self.state["gas"].get("last_find"), locked=self._gauge_locked(),
+                    in_use=self.state["gas"].get("port") if self.state["gas"].get("live") else None)
+
+    def _gauge_locked(self):
+        """A search or an adapter check takes the port from the live reading. Refused while a channel that
+        is on has its gain following that reading. Returns the reason, or None."""
+        if not self.state["gas"].get("live"):
+            return None
+        ks = [k for k, c in sorted(self.state["channels"].items(), key=lambda kc: int(kc[0]))
+              if c.get("pfollow") and c.get("configured") and c.get("enabled")]
+        if not ks:
+            return None
+        return (f"channel{'s' if len(ks) > 1 else ''} {', '.join(str(k) for k in ks)}: the gain is following the live "
+                "pressure, which this would interrupt. Switch the channel off, or untick Gain follows pressure "
+                "or live from the gauge, first")
+
+    def _gauge_hold(self):
+        """Take the ports from the live reading while a search or a check runs."""
+        self._gauge_pause = True
+        t0 = time.time()
+        while not getattr(self, "_gauge_idle", True) and time.time() - t0 < 4:
+            time.sleep(0.05)
+
+    def gauge_check(self, p):
+        import gauge as gmod
+        if self.gauge_job.get("running"):
+            raise ValueError("a search is running")
+        if self._gauge_locked():
+            raise ValueError(self._gauge_locked())
+        self._gauge_hold()
+        try:
+            return gmod.check_adapter(self.gauge_port(str(p.get("port", ""))), loopback=bool(p.get("loopback")))
+        finally:
+            self._gauge_pause = False
+
+    def gauge_detect(self, p):
+        import gauge as gmod
+        if self.gauge_job.get("running"):
+            raise ValueError("a search is already running")
+        known = [f["id"] for f in gmod.FAMILIES]
+        fams = [f for f in p.get("families", []) if f in known]
+        ports = [str(x) for x in p.get("ports", [])][:8]
+        if not fams or not ports:
+            raise ValueError("tick at least one port and one kind of controller")
+        if any(str(f).lower().startswith(x) for f in p.get("families", []) for x in gmod.NEVER_SEARCHED):
+            raise ValueError("Thyracont and MKS devices are never searched for")
+        if self._gauge_locked():
+            raise ValueError(self._gauge_locked())
+        if not p.get("confirm"):
+            raise ValueError("confirm that only the ticked makes are connected to these ports")
+        # the adapters as the page showed them when the confirmation was ticked: a different adapter on
+        # the same port name since then means different wiring, so the confirmation no longer holds
+        now = {x["port"]: x.get("id", "") for x in self.gauge_ports()["ports"]}
+        seen = p.get("adapters") if isinstance(p.get("adapters"), dict) else None
+        if seen is None:
+            raise ValueError("send the adapters as listed (adapters: {port: id}) with the confirmation")
+        for x in ports:
+            if x not in now:
+                raise ValueError(f"adapter changed: {x} is no longer there. Check what is connected and confirm again")
+            if seen.get(x) != now[x]:
+                raise ValueError(f"adapter changed: {x} is not the adapter that was listed "
+                                 f"(USB {seen.get(x) or 'none'} then, {now[x] or 'none'} now). Check what is connected and confirm again")
+        addr = lambda key, hi: sorted({int(a) for a in p.get(key, []) if 0 <= int(a) <= hi})[:8]
+        opts = dict(hornet_addresses=addr("hornet_addresses", 255) or [1], pv_addresses=addr("pv_addresses", 255))
+        if "pfeiffer_pv" in fams and not opts["pv_addresses"]:
+            raise ValueError("Pfeiffer Vacuum protocol: give the addresses to ask (they are never swept)")
+        job = dict(running=True, cancel=False, i=0, n=1, text="Checking the query strings", log=[], found=[],
+                   validation=None, started=time.time(), ports=ports, families=fams)
+        self.gauge_job = job
+
+        def run():
+            self._gauge_hold()
+            names = {self.gauge_port(x) if x.startswith("demo") else x: x for x in ports}
+            try:
+                def progress(i, n, text):
+                    for real, shown in names.items():
+                        text = text.replace(real, shown)
+                    job.update(i=i, n=max(n, 1), text=text)
+                res = gmod.detect(list(names), fams, opts, progress, lambda: job["cancel"])
+                for f in res["found"]:
+                    f["port"] = names.get(f["port"], f["port"])
+                log = res["log"]
+                for real, shown in names.items():
+                    log = [l.replace(real, shown) for l in log]
+                job.update(found=res["found"], log=log, validation=res["validation"],
+                           sent={names.get(k, k): v for k, v in res["sent"].items()})
+                self.say("gauge search: " + (", ".join(f"{f.get('model', '?')} on {f['port']}" for f in res["found"]) or "nothing answered"))
+                if res["found"]:                                # remembered, to tick the same boxes next time
+                    hit = sorted({f["port"] for f in res["found"]})
+                    self.state["gas"]["last_find"] = dict(
+                        ports=hit, families=sorted({f["family"] for f in res["found"]}),
+                        hornet_addresses=opts["hornet_addresses"], pv_addresses=opts["pv_addresses"],
+                        adapters={x: now.get(x, "") for x in hit}, t=time.time())
+                    self._save()
+            except Exception as e:
+                job["log"] = job.get("log", []) + [f"The search stopped: {e}"]
+            finally:
+                job.update(running=False, text="Finished" if not job["cancel"] else "Stopped")
+                self._gauge_pause = False
+
+        threading.Thread(target=run, daemon=True).start()
+        return dict(started=True)
 
     def pressure_now(self):
         """The pressure in use: the gauge's when live and fresh (< 5 s), else the typed one."""
@@ -277,6 +404,7 @@ class Controller:
         st["demo"] = self.sim is not None
         st["log"] = self.log[-20:]
         st["gauge"] = dict(self.gauge, age=(time.time() - self.gauge["t"]) if self.gauge["t"] else None)
+        st["gauge_job"] = {k: v for k, v in self.gauge_job.items() if k != "cancel"}
         try:
             gas_now = dict(st["gas"], pressure_mbar=self.pressure_now())
             st["derived"] = dict(mass_kg=particle_mass(st["particle"]), pressure_mbar=gas_now["pressure_mbar"],
@@ -304,8 +432,13 @@ class Controller:
                         st["gas"][k] = bool(v)
                     elif k == "port":
                         st["gas"][k] = str(v)
-                    elif k == "address":
-                        st["gas"][k] = int(v)
+                    elif k in ("address", "channel", "baud"):
+                        st["gas"][k] = int(v or 0)
+                    elif k == "driver":
+                        import gauge as gmod
+                        if v not in gmod.DRIVERS:
+                            raise ValueError("unknown gauge type")
+                        st["gas"][k] = v
                     elif k == "units":
                         if v not in ("mbar", "Torr", "Pa"):
                             raise ValueError("gauge units: mbar, Torr or Pa")
@@ -2395,6 +2528,14 @@ def make_handler(ctl):
                     ctl.channel_off(p["k"])
                 elif u.path == "/api/tone":
                     ctl.set_tone(p)
+                elif u.path == "/api/gauge/detect":
+                    return self._send(200, ctl.gauge_detect(p))
+                elif u.path == "/api/gauge/cancel":
+                    ctl.gauge_job["cancel"] = True
+                elif u.path == "/api/gauge/check":
+                    return self._send(200, ctl.gauge_check(p))
+                elif u.path == "/api/gauge/ports":
+                    return self._send(200, ctl.gauge_ports())
                 elif u.path == "/api/state":
                     ctl.update(p)
                     return self._send(200, {"ok": True, "rev": ctl.rev})
@@ -2409,11 +2550,13 @@ def make_handler(ctl):
                         ctl.sim.noise = (float(p["noise"]),) * 2
                         ctl.say(f"demo: detector noise {float(p['noise']):g} LSB")
                         return self._send(200, {"ok": True})
+                    if "gauge_adapter" in p:                    # a different adapter takes this pretend port
+                        ctl._demo_adapter = dict(getattr(ctl, "_demo_adapter", {}), **{str(p["gauge_adapter"]): f"{time.time():.0f}"})
                     if "mbar" in p:
-                        fg = getattr(ctl, "_fake_gauge", None)
+                        fg = getattr(ctl, "_fakes", {}).get("demo:hornet")
                         if fg is None:
                             raise ValueError("the demo gauge is not running: tick 'live from the gauge' with port demo")
-                        fg.torr = float(p["mbar"]) / {"Torr": 1.33322, "Pa": 0.01}.get(ctl.state["gas"].get("units", "mbar"), 1.0)
+                        fg.v = float(p["mbar"]) / {"Torr": 1.33322, "Pa": 0.01}.get(ctl.state["gas"].get("units", "mbar"), 1.0)
                         ctl.say(f"demo: gauge set to {float(p['mbar']):.3g} mbar")
                         return self._send(200, {"ok": True})
                     m = ctl.sim.modes[int(p.get("mode", 0))]

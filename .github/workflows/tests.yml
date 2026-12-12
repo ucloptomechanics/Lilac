@@ -44,6 +44,8 @@ jobs:
           python -c "import ast; ast.parse(open('redpitaya/setup_project.py').read())"
       - name: Calibration on the simulated particle
         run: python board/test_calibrate.py
+      - name: Vacuum gauges on pretend controllers
+        run: python board/test_gauge.py
       - name: Run the FPGA tests
         env:
           PYTHONPATH: tb

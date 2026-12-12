@@ -189,6 +189,22 @@
   #tour_offer { position:fixed; right:18px; bottom:18px; z-index:999; background:var(--panel, #1B1F25); border:1px solid var(--line); border-radius:10px; padding:12px 14px; box-shadow:0 8px 30px rgba(0,0,0,.4); font-size:13px; display:flex; gap:10px; align-items:center; }
   #tour[hidden], #tour_offer[hidden] { display:none; }
   @media (prefers-reduced-motion: reduce) { #tour_hole { transition:none; } }
+  /* find a gauge */
+  #gz_modal { position:fixed; inset:0; z-index:820; background:rgba(8,10,14,.72); display:flex; align-items:center; justify-content:center; padding:2vh 2vw; }
+  #gz_modal[hidden] { display:none; }
+  .gz { background:var(--panel); border:1px solid var(--line); border-radius:12px; width:min(820px, 96vw); max-height:94vh; overflow:auto; padding:16px 18px; font-size:13px; line-height:1.45; }
+  .gz h2 { margin:0; font-size:16px; } .gz_head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .gz_warn { border:1px solid var(--warn); background:var(--warn-soft); border-radius:8px; padding:8px 10px; margin:8px 0; }
+  .gz details { border-top:1px solid var(--line); padding:7px 0; } .gz details > summary { cursor:pointer; font-weight:600; }
+  .gz details .tiny { display:block; margin:1px 0 5px 22px; color:var(--ink2); }
+  .gz label.row { display:flex; gap:7px; align-items:baseline; margin:5px 0 0; } .gz label.row input { flex:none; }
+  .gz ul { margin:6px 0 2px 18px; padding:0; } .gz li { margin:2px 0; }
+  .gz_bar { height:10px; border-radius:5px; background:var(--line); overflow:hidden; margin:8px 0 4px; }
+  .gz_bar > div { height:100%; width:0; background:var(--accent); transition:width .25s; }
+  .gz_log { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:11.5px; max-height:150px; overflow:auto; background:var(--bg, #111); border:1px solid var(--line); border-radius:6px; padding:6px 8px; white-space:pre-wrap; }
+  .gz table { border-collapse:collapse; width:100%; margin-top:6px; } .gz td, .gz th { border-top:1px solid var(--line); padding:5px 6px; text-align:left; vertical-align:top; }
+  .gz .okc { color:var(--ok); } .gz .badc { color:var(--warn); }
+  .gz_foot { display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap; }
 </style>
 </head>
 <body>
@@ -385,10 +401,13 @@
         <label class="wide">Material<select id="material" data-p><option>silica (Stöber)</option><option>silica (fused)</option><option>silicon</option></select></label>
         <label>Pressure (mbar)<input id="press" type="number" step="0.1" data-g></label>
         <label>Gas temp. (K)<input id="gas_t" type="number" step="1" data-g></label>
-        <label class="check wide" title="InstruTech Hornet IGM402 over RS485 (ASCII protocol), through a USB adapter"><input id="g_live" type="checkbox" data-g> live from the gauge</label>
+        <label class="check wide" title="Read the pressure from a vacuum gauge or its controller, through a USB serial adapter on the board. Lilac only reads: it never changes a gauge's settings or switches one on or off"><input id="g_live" type="checkbox" data-g> live from the gauge</label>
+        <label class="wide" title="The gauge or controller, and how it is spoken to. Find gauge searches for it">Gauge<select id="g_driver" data-g><option value="hornet">InstruTech Hornet (RS485)</option><option value="pfeiffer_tpg">Pfeiffer TPG 26x / 300 / 36x</option><option value="tpg_listen">Pfeiffer TPG, listening only</option><option value="pfeiffer_pv">Pfeiffer Vacuum protocol (RS485)</option><option value="edwards_tic">Edwards TIC</option><option value="edwards_adc">Edwards ADC (enhanced)</option><option value="edwards_agc">Edwards AGC (RS232)</option></select></label>
+        <label class="wide" style="justify-content:flex-end"><button type="button" id="b_gfind" title="List the serial adapters, check one, and search for a gauge controller (read-only)">Find gauge…</button></label>
+        <label title="Which gauge of a controller with several (1 to 6)">Gauge no.<input id="g_chan" type="number" min="1" max="6" step="1" data-g></label>
         <label>Port<input id="g_port" type="text" data-g></label>
         <label>Address<input id="g_addr" type="number" min="0" max="255" data-g></label>
-        <label title="What the gauge is set to show (its front panel: SETUP, UNITS); it replies in those units">Gauge units<select id="g_units" data-g><option value="mbar">mbar</option><option value="Torr">Torr</option><option value="Pa">Pa</option></select></label>
+        <label title="Hornet, and a TPG that is only listened to: what the gauge is set to show (they reply in those units). Every other kind tells Lilac its units itself">Gauge units<select id="g_units" data-g><option value="mbar">mbar</option><option value="Torr">Torr</option><option value="Pa">Pa</option></select></label>
       </div>
       <span class="tiny" id="g_status"></span>
       <span class="tiny" id="derived"></span>
@@ -496,8 +515,11 @@
       <li>Connect OUT1 and OUT2 to the actuators: electrodes (linear feedback on a charged particle) and/or a driver's amplitude input
         (parametric feedback), or choose <b>IQ drive</b> to run an AOM. Keep the outputs off for now.</li>
       <li>Enter the particle (diameter, material) and the gas (pressure, temperature) under <b>Particle and gas</b>: the mass and the gas
-        damping follow from them. With an InstruTech Hornet IGM402 on a USB-RS485 adapter, tick <b>live from the gauge</b> (port
-        usually /dev/ttyUSB0, address 1; the gauge must be set to the ASCII protocol: SETUP COMMS → FORMAT on its front panel).</li>
+        damping follow from them. To read the pressure from a gauge, plug a USB serial adapter into the board (RS232 or RS485, as the controller needs), press
+        <b>Find gauge…</b>, tick the port and the kinds of controller you have (Pfeiffer TPG, Edwards TIC, ADC or AGC, InstruTech Hornet,
+        Pfeiffer DigiLine), and <b>Use</b> the one found; then tick <b>live from the gauge</b>. Lilac only reads: it never switches a gauge
+        or changes its settings. A Hornet must be set to the ASCII protocol (SETUP COMMS → FORMAT) and replies in its own units
+        (choose them under Gauge units). Gauges with only a 0 to 10 V signal are not read yet: type the pressure in.</li>
     </ol>
     <h3>2. Find the modes</h3>
     <ul>
@@ -535,6 +557,34 @@
     </ul>
   </div>
 </main>
+<div id="gz_modal" hidden role="dialog" aria-modal="true" aria-labelledby="gz_title">
+  <div class="gz">
+    <div class="gz_head"><h2 id="gz_title">Find a vacuum gauge</h2><button type="button" class="sm" id="gz_close">Close</button></div>
+    <div>The board asks the ticked kinds of controller, one after another, whether they are there. It only ever <b>reads</b>: it listens first, sends nothing on a port where something is already talking, and sends only identity and pressure queries.</div>
+    <div class="gz_warn"><b>Use this only with the makes listed below.</b> A controller or gauge of any other make may take one of these queries as a command of its own (switching on an ion gauge, changing a setting). Unplug other serial devices from the ports you tick, pumps included, or leave those ports unticked.</div>
+    <details open><summary>1. Serial adapters on the board</summary>
+      <div id="gz_ports"></div>
+      <label class="row"><input type="checkbox" id="gz_loop"> <span>Loop-back test when checking: only with the gauge unplugged and the adapter's transmit joined to its receive (RS232: pins 2 and 3)</span></label>
+      <div id="gz_check" class="tiny"></div>
+    </details>
+    <details open><summary>2. Controllers and gauges to ask</summary>
+      <div id="gz_fams"></div>
+    </details>
+    <details><summary>Gauges read through a slow analogue input and a voltage divider (not searched)</summary>
+      <div>These have no serial port to ask, only a 0 to 10 V signal. The Red Pitaya's slow analogue inputs (E2 connector, AI0 to AI3) take 0 to 3.5 V, so a divider of about 3:1 is needed, with the gauge's own voltage-to-pressure formula. <b>Lilac cannot read these yet</b>: until it can, type the pressure in.</div>
+      <ul id="gz_ana"></ul>
+    </details>
+    <details><summary>Not searched, and why</summary><ul id="gz_not"></ul></details>
+    <div id="gz_lock" class="gz_warn" hidden></div>
+    <label class="row"><input type="checkbox" id="gz_confirm"> <span>Only controllers of the ticked kinds (or nothing) are connected to the ticked ports.</span></label>
+    <div class="gz_foot"><button type="button" class="primary" id="gz_go">Search</button><button type="button" class="sm" id="gz_stop" hidden>Stop</button><span id="gz_step" class="tiny"></span></div>
+    <div id="gz_err" class="badc"></div>
+    <div class="gz_bar"><div id="gz_fill"></div></div>
+    <div id="gz_valid" class="tiny"></div>
+    <div id="gz_found"></div>
+    <details id="gz_logbox"><summary>What was done</summary><div class="gz_log" id="gz_log"></div></details>
+  </div>
+</div>
 <div id="sw_modal" hidden role="dialog" aria-modal="true" aria-labelledby="swb_title">
   <div class="swb">
     <div class="swb_head"><h2 id="swb_title">Sweeps</h2>
@@ -770,6 +820,8 @@ const BOARD_FIELDS = [                         // element, where the board keeps
   ["g_live", (d) => !!d.gas.live, (v) => ["/api/state", { gas: { live: v } }]],
   ["g_port", (d) => d.gas.port, (v) => ["/api/state", { gas: { port: v } }]],
   ["g_addr", (d) => d.gas.address, (v) => ["/api/state", { gas: { address: +v } }]],
+  ["g_driver", (d) => d.gas.driver || "hornet", (v) => ["/api/state", { gas: { driver: v, baud: 0 } }]],
+  ["g_chan", (d) => d.gas.channel || 1, (v) => ["/api/state", { gas: { channel: +v } }]],
   ["g_units", (d) => d.gas.units || "mbar", (v) => ["/api/state", { gas: { units: v } }]],
 ];
 for (const [id, , send] of BOARD_FIELDS) {
@@ -827,6 +879,7 @@ function status(d) {
   const pp = d.derived && d.derived.pressure_mbar;
   $("p_press").textContent = pp != null ? `${(+pp).toExponential(1)} mbar · ${d.gas.live ? "gauge" : "typed"}` : "";
   const dv = d.derived || {}, gg = d.gauge || {};
+  gzShow(d.gauge_job);
   $("press").disabled = !!d.gas.live;
   $("g_status").textContent = !d.gas.live ? "" : gg.error ? `gauge: ${gg.error}` :
     gg.mbar != null ? `gauge: ${gg.mbar.toExponential(2)} mbar (${gg.age < 2 ? "now" : gg.age.toFixed(0) + " s ago"})` : "gauge: waiting…";
@@ -859,7 +912,7 @@ async function poll() {                      // other windows' changes: offer Sy
     // them), shown at once unless being edited here; the page's own settings wait for Sync
     if (S) boardFields(d, S, false);
     if (S && d.channels) for (let k = 0; k < NCH; k++) if (d.channels[String(k)]) boardRow(k, S.channels[String(k)], d.channels[String(k)]);
-    for (const key of ["output", "log", "channels", "calibration", "ignore", "gas", "derived", "gauge", "inputs", "particle", "ui", "tone", "save", "save_status", "rdss", "shares", "access", "record", "software"])
+    for (const key of ["output", "log", "channels", "calibration", "ignore", "gas", "derived", "gauge", "gauge_job", "inputs", "particle", "ui", "tone", "save", "save_status", "rdss", "shares", "access", "record", "software"])
       if (key in d) S[key] = d[key];
     if (S) { const sv = S.save || {}, sp = sv.root && drvList.length ? drvSplit(sv.root) : null;
       if (sp && document.activeElement !== $("sw_drive") && document.activeElement !== $("sw_bsub") && drvRoot() !== sv.root) { $("sw_drive").value = sp.drive; $("sw_bsub").value = sp.sub; }
@@ -2379,6 +2432,86 @@ function foldSetup() {
   }
 }
 foldSetup();
+// ---------------------------------------------------------------- finding a vacuum gauge (read-only search on the board)
+let gzInfo = null, gzSeen = 0, gzLast = { families: [], ports: [] };
+const gzWas = (p) => { const l = (gzInfo && gzInfo.last) || {}; return !l.adapters || !(p.port in l.adapters) ? "new" : l.adapters[p.port] === (p.id || "") ? "same" : "changed"; };
+const gzEsc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function gzOpen() {
+  $("gz_modal").hidden = false;
+  try { gzInfo = await api("/api/gauge/ports", {}); } catch (e) { $("gz_ports").textContent = e.message; return; }
+  $("gz_ports").innerHTML = gzInfo.ports.length ? gzInfo.ports.map((p) =>
+    `<label class="row"><input type="checkbox" data-gzport="${gzEsc(p.port)}"${gzWas(p) === "same" ? " checked" : ""}> <span><b>${gzEsc(p.port)}</b> ${gzEsc(p.name || "")}` +
+    `${p.kind ? " · " + p.kind : ""}${p.vendor ? ` · USB ${p.vendor}:${p.product}${p.serial ? ", serial " + gzEsc(p.serial) : ""}` : p.driver === "demo" ? "" : " · <span class='badc'>USB does not say what this adapter is</span>"}` +
+    `${gzWas(p) === "changed" ? " · <b class='badc'>a different adapter from the last search on this port: check what is connected to it</b>" : ""}${p.port === gzInfo.in_use ? " · <i>in use for the live reading (paused during a search)</i>" : ""} ` +
+    `<button type="button" class="sm" data-gzcheck="${gzEsc(p.port)}">Check adapter</button></span></label>`).join("")
+    : "<span class='badc'>No serial adapter found. Plug a USB-RS232 or USB-RS485 adapter into the board's USB socket (the one beside the network socket, not the power socket), then open this again.</span>";
+  // the last search that found something: its boxes are ticked again, but only for a port whose adapter
+  // is the one it was then; the confirmation is asked for afresh every time the list is loaded
+  const last = gzInfo.last || {};
+  gzLast = { families: last.families || [], ports: gzInfo.ports.filter((p) => gzWas(p) === "same").map((p) => p.port) };
+  $("gz_confirm").checked = false; $("gz_err").textContent = "";
+  $("gz_lock").hidden = !gzInfo.locked; $("gz_lock").textContent = gzInfo.locked ? "Not now: " + gzInfo.locked + "." : "";
+  $("gz_fams").innerHTML = gzInfo.families.map((f) =>
+    `<label class="row"><input type="checkbox" data-gzfam="${f.id}"${gzLast.ports.length && gzLast.families.includes(f.id) ? " checked" : ""}> <span><b>${gzEsc(f.brand)}</b> ${gzEsc(f.name)}</span></label>` +
+    `<span class="tiny">${gzEsc(f.models)}<br>${gzEsc(f.link)}; asked at ${f.bauds.join(", ")} baud. ${gzEsc(f.setup || "")}` +
+    (f.needs ? `<br>Addresses to ask (commas): <input type="text" data-gzaddr="${f.needs}" value="${gzEsc(((gzInfo.last || {})[f.needs] || (f.needs === "hornet_addresses" ? [1] : [])).join(", "))}" style="width:9em" placeholder="${f.needs === "pv_addresses" ? "e.g. 1, 10" : "1"}">` : "") + `</span>`).join("");
+  $("gz_ana").innerHTML = gzInfo.analogue.map((t) => `<li>${gzEsc(t)}</li>`).join("");
+  $("gz_not").innerHTML = gzInfo.not_searched.map((t) => `<li>${gzEsc(t)}</li>`).join("");
+  for (const b of document.querySelectorAll("[data-gzcheck]")) b.onclick = async (ev) => {
+    ev.preventDefault();
+    $("gz_check").textContent = `Checking ${b.dataset.gzcheck}…`;
+    try {
+      const r = await api("/api/gauge/check", { port: b.dataset.gzcheck, loopback: $("gz_loop").checked });
+      $("gz_check").innerHTML = `<b>${gzEsc(b.dataset.gzcheck)}</b>: ` + r.steps.map((s) =>
+        `<br><span class="${s.ok === true ? "okc" : s.ok === false ? "badc" : ""}">${s.ok === true ? "✓" : s.ok === false ? "✗" : "·"}</span> ${gzEsc(s.what)}: ${gzEsc(s.detail)}`).join("");
+    } catch (e) { $("gz_check").textContent = e.message; }
+  };
+  gzShow(S && S.gauge_job);
+}
+const gzNums = (key) => { const e = document.querySelector(`[data-gzaddr="${key}"]`); return e ? e.value.split(/[ ,;]+/).filter((x) => x !== "").map(Number).filter((x) => Number.isInteger(x)) : []; };
+$("gz_go").onclick = async () => {
+  const ports = [...document.querySelectorAll("[data-gzport]:checked")].map((e) => e.dataset.gzport);
+  const families = [...document.querySelectorAll("[data-gzfam]:checked")].map((e) => e.dataset.gzfam);
+  try {
+    await api("/api/gauge/detect", { ports, families, confirm: $("gz_confirm").checked, adapters: Object.fromEntries(gzInfo.ports.map((p) => [p.port, p.id || ""])), hornet_addresses: gzNums("hornet_addresses"), pv_addresses: gzNums("pv_addresses") });
+    $("gz_err").textContent = ""; $("gz_found").innerHTML = ""; $("gz_valid").textContent = ""; await load(false);
+  } catch (e) {
+    if (/adapter changed/.test(e.message)) await gzOpen();      // reload the list; the confirmation is cleared
+    $("gz_err").textContent = e.message;
+  }
+};
+$("gz_stop").onclick = () => api("/api/gauge/cancel", {}).catch(() => {});
+$("gz_close").onclick = () => { $("gz_modal").hidden = true; };
+$("gz_modal").addEventListener("click", (ev) => { if (ev.target === $("gz_modal")) $("gz_modal").hidden = true; });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("gz_modal").hidden) $("gz_modal").hidden = true; });
+$("b_gfind").onclick = gzOpen;
+const GZ_NAMES = { hornet: "InstruTech Hornet", pfeiffer_tpg: "Pfeiffer TPG", tpg_listen: "Pfeiffer TPG (listening only)", pfeiffer_pv: "Pfeiffer Vacuum protocol", edwards_tic: "Edwards TIC", edwards_adc: "Edwards ADC", edwards_agc: "Edwards AGC" };
+function gzShow(j) {
+  if (!j || $("gz_modal").hidden) return;
+  $("gz_go").disabled = !!j.running; $("gz_stop").hidden = !j.running;
+  if (j.started === undefined) return;
+  $("gz_fill").style.width = (100 * (j.running ? j.i / j.n : 1)).toFixed(0) + "%";
+  $("gz_step").textContent = j.running ? `Step ${Math.min(j.i + 1, j.n)} of ${j.n}: ${j.text}` : j.text || "";
+  if (j.running) return;
+  const v = j.validation;
+  if (v) $("gz_valid").innerHTML = `<span class="${Object.keys(v.blocked).length ? "badc" : "okc"}">Safety check before sending:</span> ${v.checked} query strings were run through the command sets of ${v.sets} families of gauge` +
+    (Object.keys(v.blocked).length ? `. Left out: ${Object.entries(v.blocked).map(([k, w]) => gzEsc((GZ_NAMES[k] || k) + " (" + w + ")")).join("; ")}.` : "; none of them is a command to any.");
+  $("gz_log").textContent = (j.log || []).join("\n");
+  const found = j.found || [];
+  $("gz_found").innerHTML = !found.length ? "<b>Nothing answered.</b> Open “What was done” for each step." :
+    "<table><tr><th>Port</th><th>Found</th><th>Readings</th><th></th></tr>" + found.map((f, i) => {
+      const chans = (f.channels || []).map((c) => `${f.channels.length > 1 ? "gauge " + c.channel + ": " : ""}${c.mbar != null ? c.mbar.toExponential(2) + " mbar" : gzEsc(c.state)}`).join("<br>");
+      const det = [f.firmware && "firmware " + f.firmware, f.serial && "serial " + f.serial, f.gauges && "gauges " + f.gauges, f.units && "shows " + f.units, f.address != null && "address " + f.address, f.baud + " baud"].filter(Boolean).join(", ");
+      const use = !f.usable ? "" : (f.channels && f.channels.length > 1 ? f.channels : [{ channel: 1 }]).map((c) =>
+        `<button type="button" class="sm" data-gzuse="${i}" data-ch="${c.channel}">Use${f.channels && f.channels.length > 1 ? " gauge " + c.channel : ""}</button>`).join(" ");
+      return `<tr><td>${gzEsc(f.port)}</td><td><b>${gzEsc(f.model)}</b><br><span class="tiny" style="margin:0">${gzEsc(det)}${f.note ? "<br>" + gzEsc(f.note) : ""}</span></td><td>${chans}</td><td>${use}</td></tr>`;
+    }).join("") + "</table>";
+  for (const b of document.querySelectorAll("[data-gzuse]")) b.onclick = async () => {
+    const f = found[+b.dataset.gzuse];
+    await act("/api/state", { gas: { driver: f.family, port: f.port, baud: f.baud, channel: +b.dataset.ch, address: f.address == null ? 1 : f.address } });
+    $("gz_step").textContent = `Set: ${GZ_NAMES[f.family]} on ${f.port}. Tick “live from the gauge” to read it.`;
+  };
+}
 // ---------------------------------------------------------------- guided tour: points things out, changes no setting
 // Each step names what to light up (or nothing: a card in the middle). A panel or column that is
 // folded is opened for its step and folded again when the tour ends; the board is never asked anything.
@@ -2397,7 +2530,7 @@ const TOUR = [
   { t: () => secOf("jp1"), h: "Inputs",
     b: "Set these as the jumpers are on the board: LV ±1 V or HV ±20 V. Gains in V/V and spectra in V/√Hz are worked out with them." },
   { t: () => secOf("shape"), h: "Particle and gas",
-    b: "The diameter and material give the mass; the pressure and gas temperature give the gas damping. The thermal calibration and every temperature rely on them. Tick <b>live from the gauge</b> to read the pressure gauge." },
+    b: "The diameter and material give the mass; the pressure and gas temperature give the gas damping. The thermal calibration and every temperature rely on them. <b>Find gauge…</b> lists the board's serial adapters, checks one, and searches for a Pfeiffer, Edwards or InstruTech controller (it only reads; use it only with those makes). Then tick <b>live from the gauge</b>." },
   { t: () => document.querySelector("#tab_control .toolbar"), h: "What the plot measures",
     b: "<b>Start</b>/<b>Stop</b> the live view (it starts by itself). <b>Show</b> a spectrum, a time trace, or both; <b>Signal</b> is an input, an output, or a stage inside a channel, and <b>and</b> overlays a second one. <b>Averages</b>, <b>Time per spectrum</b>, <b>Sample rate</b> (the span) and <b>Resolution</b> set the measurement.<br><br><b>Freeze reference</b> keeps the spectrum as it is now, dashed, until you clear it: freeze one before cooling to see the change." },
   { t: () => $("c").parentElement, h: "The plot",
@@ -2514,7 +2647,7 @@ try { if (!localStorage.getItem(TOUR_KEY)) setTimeout(() => { if (tour.i < 0) $(
 // Tab), at the field's own resolution. On focus a value is shown to that resolution (f0 to 1 Hz…).
 // Holding a key repeats; the board gets the value a moment after the last step.
 const NUM_DP = {                               // decimals shown and stepped by default (by id or data-f)
-  dc1: 3, dc2: 3, a0: 2, phase0: 2, diam: 0, gas_t: 1, g_addr: 0, navg: 0, pthr: 0, xmin: 1, xmax: 1, ig_a: 2, ig_b: 2,
+  dc1: 3, dc2: 3, a0: 2, phase0: 2, diam: 0, gas_t: 1, g_addr: 0, g_chan: 0, navg: 0, pthr: 0, xmin: 1, xmax: 1, ig_a: 2, ig_b: 2,
   cal_f0: 3, cal_x: 1, tt_f: 3, tt_a: 3, sw_n: 0, sw_lim: 1, sw_s: 1, sw_m: 2, sw_avg: 0, sw_passes: 0, sw_refine: 0,
   sw_win: 2, rec_s: 1, f0: 3, bw: 2, ph: 1, lim: 2, l1: 2, l2: 2, p1: 2, p2: 2, frac: 2, pfmin: 2, pfmax: 1,
 };

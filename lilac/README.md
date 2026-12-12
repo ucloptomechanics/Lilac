@@ -68,6 +68,19 @@ the converters and actuators, which the calibration measures with the test tone.
 * Demo: `POST /api/demo {"mode": 0, "f": 121000}` moves a simulated mode, to try tracking
   and follow without hardware.
 
+## 1.0.3: more vacuum gauges (12 December 2026)
+
+- **Gauge** in the gas panel now covers Pfeiffer TPG controllers, Pfeiffer Vacuum protocol
+  devices, and Edwards TIC, ADC and AGC controllers as well as the InstruTech Hornet, with
+  **Gauge no.** for controllers with several gauges. Lilac only ever reads the pressure.
+- **Find gauge…** checks the serial adapter and searches for a controller, read-only and only
+  among the kinds ticked; see Live pressure below for its safeguards and its limits.
+- The search remembers its last successful ports and kinds, refuses when the USB adapter on a
+  port has changed until that is confirmed, is locked while a running channel's gain follows
+  the live pressure, and never searches for Thyracont or MKS devices.
+- Not yet tried on a real controller: the drivers are written from the makers' manuals and
+  tested against stand-ins. No FPGA change (bitstreams of 1.0.2 serve).
+
 ## 1.0.2: output limits (11 December 2026)
 
 - **Outputs** has **OUT1 lowest / highest** and **OUT2 lowest / highest** (volts, -1 to +1 V): the
@@ -676,14 +689,50 @@ Shut down. Element ids and API calls are unchanged.
   the limit, while clipping gives a 3rd harmonic only 16 dB down.
 * **Cursors:** click the spectrum for cursor A, again for B (frequencies, levels, and
   their difference).
-* **Live pressure** from an InstruTech Hornet IGM402 (`board/gauge.py`): RS485 through a
-  USB adapter on the board's USB port, ASCII protocol (set FORMAT = ASCII under SETUP
-  COMMS on the gauge; default 19200 baud, address 1). Wiring, the gauge's 9-pin RS485
-  COM connector: pin 6 DATA A (-), pin 9 DATA B (+), pin 4 ground to the adapter; power
-  the gauge through this connector or the analog one, never both. The server reads the
-  combined ion and convection pressure (`#01RDS`, in Torr) once a second; the gas
-  damping and the expected linewidths follow it; a stale reading (over 5 s) falls back
-  to the typed pressure. In the demo, the port `demo` gives a stand-in gauge.
+* **Live pressure** from a vacuum gauge or its controller (`board/gauge.py`), through a USB
+  serial adapter on the board's USB port. Lilac only reads: it never changes a gauge's
+  settings and never switches a gauge on or off. Set the kind under **Gauge** in the gas
+  panel, or let **Find gauge…** search for it:
+
+  | Gauge setting | Covers | Link |
+  |---|---|---|
+  | Pfeiffer TPG | TPG 261, 262, 300, 361, 362, 366 (INFICON VGC 40x and Leybold CENTER speak the same) | RS232, or RS485/USB on the 36x; 9600 baud |
+  | Pfeiffer TPG, listening only | a TPG left sending its readings by itself | as above; nothing is ever sent |
+  | Pfeiffer Vacuum protocol | DigiLine gauges, OmniControl, DPG 202 | RS485, 9600 baud, by address |
+  | Edwards TIC | TIC Instrument Controller (3 or 6 gauges), TIC Turbo & Instrument Controller | RS232, 9600 baud |
+  | Edwards ADC | Active Digital Controller, enhanced version only | RS232, 9600 baud |
+  | Edwards AGC | Active Gauge Controller with the RS232 option, MODE 1 | RS232 (ground on pin 7), 9600 or 300 baud |
+  | InstruTech Hornet | IGM402, IGM401, CCM501 (Lesker 354, Granville-Phillips 354) | RS485, ASCII protocol, 19200 baud, address 1 |
+
+  **Gauge no.** picks one gauge of a controller with several. The reading is taken once a
+  second; the gas damping and the expected linewidths follow it; a stale reading (over
+  5 s) falls back to the typed pressure. Hornet wiring (its 9-pin RS485 COM connector):
+  pin 6 DATA A (-), pin 9 DATA B (+), pin 4 ground; set FORMAT = ASCII under SETUP COMMS;
+  power the gauge through this connector or the analog one, never both.
+* **Find gauge…** lists the board's serial adapters, checks one (it exists, opens, and,
+  with the gauge unplugged and transmit joined to receive, sends and receives), and
+  searches the ticked ports for the ticked kinds of controller. Its safeguards: it must
+  be confirmed that only the ticked makes are connected; each port is listened to first
+  and nothing is sent on a port where something is talking; only identity and pressure
+  queries on a fixed list can be sent (the port refuses anything else); before sending,
+  every query is run through the command sets of all the families it knows and a family
+  whose query another would take as a command is left out; RS485 addresses are asked
+  only as listed, never swept; the search goes on after a find (several controllers can
+  share a port) and can be stopped; every string sent is shown under "What was done".
+  The boxes start unticked; after a search that found something, the same ports and kinds
+  are ticked next time, but the confirmation is asked for every time. Each adapter is shown
+  with what USB says it is (maker, product, serial number): if a different adapter has
+  taken a port since the list was shown or since the last search, the search is refused
+  until the list is read again and confirmed. A search or an adapter check takes the port
+  from the live reading for its duration, so both are refused while a channel that is on
+  has **Gain follows pressure** ticked with the gauge live. Thyracont and MKS devices are
+  never searched for: a Thyracont changes its baud rate to match whatever it hears, and
+  an MKS identity query has the same form as its setting commands.
+  Use it only with the makes in the table: a controller of another make may take a
+  query as a command of its own. Gauges with only a 0 to 10 V signal (Edwards APG, AIM,
+  WRG; Pfeiffer TPR, PKR, IKR, PCR and the like on their own) are not read yet; nor are
+  Agilent XGS and Granville-Phillips controllers. In the demo the ports
+  `demo:…` are pretend controllers of each kind (`demo` is the Hornet).
 
 ## Trying it without hardware
 
