@@ -82,6 +82,11 @@ the converters and actuators, which the calibration measures with the test tone.
   the calibration's loop step measures it with the rest. **New bitstreams are needed** for the limits.
 - Simulated: with OUT1 held to 0 to +0.5 V, every output sample is the limited sum, and the range
   reached is exactly 0 .. 4096 (`tb/test_review.py`, `output_limits`).
+- **Timing on the Z10** (5 channels): the first 1.0.2 build missed by 0.212 ns. Two of the three
+  failing paths were each channel's output: the variable shift and the clamp in one clock. They now
+  take a clock each, as in Lilac IQ; `lin` and `par` are still final before `done`, so the outputs
+  are the same values at the same clock (all FPGA tests pass). The third was Red Pitaya's own PDM
+  (slow analogue outputs) logic, crowded by the rest: see whether the rebuild still shows it.
 
 ## 1.0.1: six channels on the Z20; a start-up fix (11 December 2026)
 

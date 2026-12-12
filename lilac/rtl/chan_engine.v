@@ -103,7 +103,7 @@ module chan_engine #(
     if (rst) begin
       bank <= 0; pend <= 0; dirty <= 0; run <= 0; c <= 0; done <= 0;
       oa1 <= 0; ob1 <= 0; oa2 <= 0; ob2 <= 0; pa <= 0; pb <= 0; acc <= 0;
-      lin <= 0; par <= 0; taps <= 0; xin_r <= 0; prod_ab <= 0;
+      lin <= 0; par <= 0; taps <= 0; xin_r <= 0; prod_ab <= 0; lin_n <= 0; par_n <= 0;
       s_iss <= 0; p_iss <= 0; v_iss <= 0; s_d1 <= 0; p_d1 <= 0; v_d1 <= 0;
       s_d2 <= 0; p_d2 <= 0; v_d2 <= 0; s_d3 <= 0; p_d3 <= 0; v_d3 <= 0;
       for (i = 0; i < NSEC; i = i + 1) begin
@@ -177,19 +177,21 @@ module chan_engine #(
           sy2[s_d3] <= sy1[s_d3]; sy1[s_d3] <= yacc;
           taps[25*(s_d3+1) +: 25] <= yacc;
         end
-        // ---- outputs
+        // ---- outputs: the shift in one clock, the clamp in the next (as in Lilac IQ), so neither
+        // the variable shift nor the comparison has to fit in a clock after the other. lin and par
+        // are still final before done, so the mixer sees the same values at the same time.
         if (cy == CAS + 5) begin
-          lin_n = pa >>> lshift;
-          lin <= (lin_n > $signed({29'd0, llim})) ? {1'b0, llim} :
-                 (lin_n < -$signed({29'd0, llim})) ? -$signed({1'b0, llim}) : lin_n[31:0];
+          lin_n <= pa >>> lshift;
           prod_ab <= p_sat;
         end
-        if (cy == CAS + 8) begin
-          par_n = pa >>> pshift;
+        if (cy == CAS + 6)
+          lin <= (lin_n > $signed({29'd0, llim})) ? {1'b0, llim} :
+                 (lin_n < -$signed({29'd0, llim})) ? -$signed({1'b0, llim}) : lin_n[31:0];
+        if (cy == CAS + 8)
+          par_n <= pa >>> pshift;
+        if (cy == CAS + 9) begin
           par <= (par_n > $signed({29'd0, plim})) ? {1'b0, plim} :
                  (par_n < -$signed({29'd0, plim})) ? -$signed({1'b0, plim}) : par_n[31:0];
-        end
-        if (cy == CAS + 9) begin
           done <= 1; run <= 0;
         end
       end

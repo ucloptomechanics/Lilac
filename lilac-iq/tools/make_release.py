@@ -62,7 +62,7 @@ def commit():
 
 
 def gh(*args, check=True):
-    r = subprocess.run(["gh", *args], capture_output=True, text=True)
+    r = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if check and r.returncode:
         sys.exit(f"gh {' '.join(args[:3])} failed: {(r.stderr or r.stdout).strip()}")
     return r
@@ -72,15 +72,24 @@ def gh(*args, check=True):
 LIST = f"{APP}-bitstreams.json"
 
 
+def bits_release_exists(a):
+    """Whether the 'bitstreams' release exists, asked through the REST API: `gh release view` can
+    fail for other reasons (GraphQL, the gh version) although it exists (ticket #8)."""
+    return gh("api", f"repos/{a.github}/releases/tags/bitstreams", "--silent", check=False).returncode == 0
+
+
 def load_list(a):
     """The list as published (the folder's, else GitHub's), or an empty one."""
     if a.folder and os.path.exists(os.path.join(a.folder, LIST)):
         return json.load(open(os.path.join(a.folder, LIST)))
-    if a.github:
+    if a.github and bits_release_exists(a):
         with tempfile.TemporaryDirectory() as td:
             r = gh("release", "download", "bitstreams", "--repo", a.github, "-p", LIST, "-D", td, "--clobber", check=False)
             if r.returncode == 0 and os.path.exists(os.path.join(td, LIST)):
                 return json.load(open(os.path.join(td, LIST)))
+            msg = (r.stderr or r.stdout).strip()
+            if "no assets match" not in msg.lower():         # it is there but could not be read: never
+                sys.exit(f"could not read the published {LIST}: {msg}")   # overwrite it with a shorter one
     if os.path.exists(os.path.join(a.out, LIST)):           # not published yet: the one built here
         return json.load(open(os.path.join(a.out, LIST)))
     return dict(app=APP, bitstreams=[])
@@ -97,9 +106,12 @@ def save_list(a, lst, files=()):
             shutil.copy2(f, a.folder)
         print(f"published to {a.folder}")
     if a.github:
-        if gh("release", "view", "bitstreams", "--repo", a.github, check=False).returncode:
-            gh("release", "create", "bitstreams", "--repo", a.github, "--title", "Lilac bitstreams", "--latest=false",
-               "--notes", "The bitstreams the boards choose from, listed for each program in <program>-bitstreams.json. Not a software release.")
+        if not bits_release_exists(a):
+            r = gh("release", "create", "bitstreams", "--repo", a.github, "--title", "Lilac bitstreams", "--latest=false",
+                   "--notes", "The bitstreams the boards choose from, listed for each program in <program>-bitstreams.json. Not a software release.",
+                   check=False)
+            if r.returncode and "already exists" not in (r.stderr + r.stdout):
+                sys.exit(f"gh release create bitstreams failed: {(r.stderr or r.stdout).strip()}")
         gh("release", "upload", "bitstreams", "--repo", a.github, "--clobber", *files, path)
         print(f"published to github.com/{a.github} (release 'bitstreams')")
     if not (a.folder or a.github):

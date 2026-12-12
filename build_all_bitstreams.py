@@ -28,6 +28,11 @@ Options:
                      (listed but not offered: offer it with make_release.py offer <id> after a test)
     --dry-run        show what would run, build nothing
 
+A build that stops within a few minutes is started again once, after a minute: on Windows a file
+in RedPitaya-FPGA\\ip can be briefly unreadable just after a build ("couldn't read file
+../../ip/ip/asg_dat_fifo/asg_dat_fifo.tcl: invalid argument"), and the next try goes through.
+Builds are spaced by 30 s for the same reason.
+
 Exit status 0 only if every build finished and met timing.
 """
 import argparse, datetime, glob, os, re, shutil, subprocess, sys, time
@@ -95,12 +100,20 @@ def main():
         if a.dry_run:
             print(("   (keep) " if a.keep else f"   delete {pdir}\n   ") + " ".join(cmd) + "\n")
             continue
-        if not a.keep and os.path.isdir(pdir):
-            shutil.rmtree(pdir)
-        t0 = time.time()
         log = os.path.join(out, name + ".log")
-        with open(log, "w", errors="replace") as f:
-            rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env=env, cwd=HERE).returncode
+        t0 = time.time()
+        for attempt in (1, 2):
+            if not a.keep and os.path.isdir(pdir):
+                shutil.rmtree(pdir)
+            ta = time.time()
+            with open(log, "a" if attempt == 2 else "w", errors="replace") as f:
+                if attempt == 2:
+                    f.write("\n\n===== second try =====\n\n")
+                rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env=env, cwd=HERE).returncode
+            if rc == 0 or time.time() - ta > 300:          # built, or failed in the build itself: no retry
+                break
+            print(f"   stopped after {time.time() - ta:.0f} s (exit {rc}): trying once more in a minute")
+            time.sleep(60)
         mins = (time.time() - t0) / 60
         binf = os.path.join(pdir, "out", "red_pitaya.bin")
         built = rc == 0 and os.path.exists(binf)
@@ -119,6 +132,7 @@ def main():
         line = f"{name:18s} {state}{slack} ({mins:.0f} min)"
         rows.append(line)
         print("   " + line + "\n")
+        time.sleep(30)                                     # let Vivado's files go before the next build
         if good and a.publish:
             pub = [sys.executable, os.path.join(HERE, folder, "tools", "make_release.py"), "bitstream",
                    "--model", model, "--channels", str(nch), "--file", os.path.join(out, name + ".bin"),
