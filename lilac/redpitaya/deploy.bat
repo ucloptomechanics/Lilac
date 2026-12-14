@@ -29,6 +29,7 @@ if errorlevel 1 goto :fail
 scp "%REPO%\board\calibrate.py" %RP%:/root/levfb/calibrate.py
 if errorlevel 1 goto :fail
 scp "%REPO%\board\gauge.py" %RP%:/root/levfb/gauge.py
+scp "%REPO%\board\shapes.py" %RP%:/root/levfb/shapes.py
 if errorlevel 1 goto :fail
 scp "%REPO%\board\drivesave.py" %RP%:/root/levfb/drivesave.py
 if errorlevel 1 goto :fail

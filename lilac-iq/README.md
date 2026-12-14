@@ -114,6 +114,21 @@ the converters and actuators, which the calibration measures with the test tone.
 * Demo: `POST /api/demo {"mode": 0, "f": 121000}` moves a simulated mode, to try tracking
   and follow without hardware.
 
+## 1.1.0: particle shapes and materials, and what each peak is (14 December 2026)
+
+- **Shapes**: dumbbell, triangular trimer, rod, prolate and oblate spheroid, cuboid and four- or
+  five-sided bipyramid beside the sphere, with their mass, moments of inertia and gas damping for
+  each direction and for libration and rotation. **Materials**: diamond, polystyrene, PMMA, YIG and
+  NdFeB added, and a custom density. **Alignment**: optical (linear along x or y, or circular),
+  held by another field along x, y or z (Paul and magnetic traps), or not aligned; it sets how the
+  particle sits, which damping goes with x, y and z, and whether it librates. Spheres are unchanged.
+- **Motion** per channel: translation (x, y, z), libration or free rotation. Librations are
+  calibrated in radians with the moment of inertia; free rotations have no temperature.
+- **Check modes**: a suggested kind of motion for each labelled peak, and a comparison of each
+  linewidth with the predicted gas damping, which flags wrong assignments and a wrong pressure or
+  particle. Sweeps and recordings save the particle and the kinds of motion.
+- Not yet: birefringent materials (their optical torque, and a sphere's libration).
+
 ## 1.0.5: the pressure's source, and a gauge that goes away (12 December 2026)
 
 - **The source of every pressure is recorded**: gauge, held or typed, in `pressure.log` (a fifth
@@ -735,10 +750,43 @@ Shut down. Element ids and API calls are unchanged.
   warning below 0.05), and a live **temperature** per calibrated mode (from the
   peak's area: T = m ω² <x²> / kB) with its width in units of the gas damping.
   Changes apply on Enter or an arrow click; a running channel changes at once.
-* **Particle and gas:** a sphere's diameter and material (Stöber silica 1850,
-  fused silica 2200, silicon 2329 kg/m³) give the mass for the calibration; the
-  pressure and gas temperature give the expected gas damping (free-molecular,
-  N2).
+* **Particle and gas:** the shape (sphere, dumbbell, triangular trimer, rod with
+  rounded ends, prolate or oblate spheroid, cuboid, four- or five-sided bipyramid),
+  its size, the material (Stöber silica 1850, fused silica 2200, silicon 2329,
+  diamond 3510, polystyrene 1050, PMMA 1180, YIG 5170, NdFeB 7500 kg/m³, or a
+  custom density) and what aligns it (an optical trap's polarisation, linear along
+  x or y or circular; another field along x, y or z, for a Paul or magnetic trap;
+  or nothing) give the mass and moments of inertia for the calibration and, with the pressure
+  and gas temperature, the gas damping of each kind of motion (`board/shapes.py`).
+  The damping is free-molecular (N2, diffuse re-emission, full accommodation):
+  exact surface integrals for the convex shapes, a test-particle Monte Carlo for
+  the dumbbell and trimer (`tools/shape_tables.py`; translation exact, rotation
+  quasi-static), checked against Epstein for the sphere, Ahn et al. (PRL 121,
+  033603) for the dumbbell and Schellenberg et al. (arXiv:2306.17515) for the
+  trimer. A sphere's damping is exactly as before. In a linearly polarised trap
+  the longest axis lines up with the polarisation and turns freely about it, so
+  the other two directions see the average of the other body axes; the long axis
+  librates about the two other axes. With circular polarisation the particle
+  spins about its shortest axis, along z. Held by another field, the long axis (or
+  a magnetic particle's moment) lies along the chosen axis and librates about the
+  other two, whatever the shape (a magnetised sphere librates too); not aligned,
+  the particle tumbles, every direction sees the average damping and nothing
+  librates.
+* **Kind of motion per channel:** Motion (a channel's More) marks the peak as a
+  translation along x, y or z, a libration or a free rotation. A libration's
+  thermal calibration uses the moment of inertia (sensitivity in V/rad,
+  temperature from I ω² <θ²> = kB T), its gas damping the rotational drag; a free
+  rotation has no thermal calibration or temperature. Calibrations remember what
+  they were made for and ask to be redone if the marking changes. **Check modes**
+  suggests the likely kind of motion for each labelled peak (from the particle's
+  shape and the polarisation, the peak's linewidth against each prediction, and
+  the slope of its frequency against pressure: about -1 for a free rotation,
+  near 0 for a trapped motion, once the pressure has spanned a factor of 2), and
+  compares each linewidth with the prediction for what it is marked as. It flags
+  a mode far from its prediction, a ratio between two translations that does not
+  match the shape's, and every mode off by the same factor (then the pressure,
+  temperature, size or density is the likelier error). Sweeps and recordings
+  save the particle and each channel's kind of motion.
 * **Spectrum:** log or linear axes with manual or automatic ranges, V/√Hz by
   default (or LSB/√Hz), labelled and tracked peaks, peak finding by prominence over
   the local floor (adjustable threshold), and ignored peaks and ranges (kept on the

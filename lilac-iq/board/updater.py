@@ -47,7 +47,7 @@ APP = "levfbiq"                                  # the install folder and servic
 # the board's files: (in the repository, as installed); install_board.sh checks the same set
 BOARD_FILES = [("board/levfb_server.py", "levfb_server.py"), ("board/levfb.html", "levfb.html"),
                ("board/spectrum.js", "spectrum.js"), ("board/levfb_board.py", "levfb_board.py"),
-               ("board/calibrate.py", "calibrate.py"), ("board/gauge.py", "gauge.py"),
+               ("board/calibrate.py", "calibrate.py"), ("board/gauge.py", "gauge.py"), ("board/shapes.py", "shapes.py"),
                ("board/drivesave.py", "drivesave.py"), ("board/tls.py", "tls.py"), ("board/auth.py", "auth.py"),
                ("board/updater.py", "updater.py"), ("board/install_board.sh", "install_board.sh"),
                ("board/VERSION", "VERSION"), ("tools/bootstrap.sh", "bootstrap.sh"),

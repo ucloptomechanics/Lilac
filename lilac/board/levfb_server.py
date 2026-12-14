@@ -15,27 +15,79 @@ import levfb_board as lb  # noqa: E402
 import updater  # noqa: E402  (default_state names its default repository)
 
 
-DENSITY = {"silica (Stöber)": 1850.0, "silica (fused)": 2200.0, "silicon": 2329.0}   # kg/m^3
-GAS_MASS = {"N2": 4.65e-26}                                                         # kg per molecule
+try:
+    import shapes  # noqa: E402  (shape, material, mass, inertia, gas damping per kind of motion)
+except ImportError:                               # updated from 1.0.x by its older updater: take it from the package
+    import glob
+    for _s in glob.glob(os.path.join(HERE.rstrip("/") + "_updates", "staged", "*", "board", "shapes.py")):
+        shutil.copy2(_s, os.path.join(HERE, "shapes.py"))
+        break
+    import shapes  # noqa: E402
+
+DENSITY = shapes.DENSITY
+GAS_MASS = shapes.GAS_MASS
 KB = 1.380649e-23
 LABELS = ["x", "y", "z", "a", "b", "c", "d", "e"]   # default labels (a build may have up to NCH_MAX channels)
 
 
+_MODELS = {}
+
+
+def particle_model(p: dict):
+    """The particle's shapes.Model (cached by its settings)."""
+    key = repr(sorted((k, v) for k, v in p.items() if not isinstance(v, (dict, list))))
+    m = _MODELS.get(key)
+    if m is None:
+        if len(_MODELS) > 8:
+            _MODELS.clear()
+        m = _MODELS[key] = shapes.Model(p)
+    return m
+
+
 def particle_mass(p: dict) -> float:
-    """Mass of the particle from its shape, size and material (sphere for now)."""
-    if p.get("shape", "sphere") != "sphere":
-        raise ValueError("only spheres for now")
-    r = float(p["diameter_nm"]) * 0.5e-9
-    return DENSITY[p["material"]] * 4.0 / 3.0 * math.pi * r ** 3
+    """Mass of the particle from its shape, size and material."""
+    return particle_model(p).m
 
 
-def gas_damping(particle: dict, gas: dict) -> float:
-    """Gas damping rate (rad/s) in the free-molecular regime (Epstein, diffuse
-    reflection, the same form as pictrap's simulation): 15.8 R^2 P / (m v)."""
-    r = float(particle["diameter_nm"]) * 0.5e-9
-    m_g = GAS_MASS[gas.get("gas", "N2")]
-    v = math.sqrt(8.0 * KB * float(gas["temperature_K"]) / (math.pi * m_g))
-    return 15.8 * r * r * float(gas["pressure_mbar"]) * 100.0 / (particle_mass(particle) * v)
+def gas_damping(particle: dict, gas: dict, mode_type="translational", axis="x") -> float:
+    """Gas damping rate (rad/s) of one kind of motion in the free-molecular regime (Epstein, diffuse
+    reflection; for a sphere the same 15.8 R^2 P / (m v) as before): see shapes.py."""
+    md = particle_model(particle).modes(gas)
+    if mode_type == "librational":
+        if not md["librational"]:
+            raise ValueError("the particle as set does not librate")
+        return md["librational"]["gamma"]
+    if mode_type == "rotational":
+        return md["rotational"]["gamma"]
+    return md["translational"][axis if axis in ("x", "y", "z") else "x"]["gamma"]
+
+
+def mode_of(c: dict, k: int = 0):
+    """A channel's kind of motion and, for a translation, its axis (from its setting, else from its label)."""
+    t = c.get("mode_type") or "translational"
+    if t not in shapes.MODE_TYPES:
+        t = "translational"
+    ax = c.get("mode_axis")
+    if ax not in ("x", "y", "z"):
+        lab = str(c.get("label") or "").strip().lower()
+        ax = lab if lab in ("x", "y", "z") else None
+    return t, ax
+
+
+def mode_mass(particle: dict, c: dict, k: int = 0):
+    """The mass (kg) or moment of inertia (kg m^2) that sets a channel's mode's thermal motion, and its unit of motion."""
+    t, ax = mode_of(c, k)
+    md = particle_model(particle).modes(dict(pressure_mbar=1.0, temperature_K=295.0))
+    if t == "librational":
+        if not md["librational"]:
+            raise ValueError("this channel is marked librational, but the particle as set does not librate "
+                             "(a sphere in an optical trap, circular polarisation, or not aligned): change the particle, "
+                             "its alignment, or the mode type")
+        return md["librational"]["m"], "rad"
+    if t == "rotational":
+        raise ValueError("this channel is marked as a free rotation: it has no thermal calibration (it is not a trapped, "
+                         "thermally driven motion)")
+    return md["mass_kg"], "m"
 
 
 def default_state(nch: int = 5) -> dict:
@@ -459,8 +511,19 @@ class Controller:
         st["gauge_job"] = {k: v for k, v in self.gauge_job.items() if k != "cancel"}
         try:
             gas_now = dict(st["gas"], pressure_mbar=self.pressure_now())
-            st["derived"] = dict(mass_kg=particle_mass(st["particle"]), pressure_mbar=gas_now["pressure_mbar"],
-                                 gas_damping=gas_damping(st["particle"], gas_now))
+            mdl = particle_model(st["particle"])
+            md = mdl.modes(gas_now)
+            chans = {}
+            for kk, cc in st["channels"].items():
+                t, ax = mode_of(cc, int(kk))
+                d = md["translational"][ax or "x"] if t == "translational" else md[t]
+                chans[kk] = dict(type=t, axis=ax, m=d["m"] if d else None, gamma=d["gamma"] if d else None,
+                                 unit="rad" if t != "translational" else "m",
+                                 drift=self._drift_slope(kk))
+            st["derived"] = dict(mass_kg=mdl.m, pressure_mbar=gas_now["pressure_mbar"],
+                                 gas_damping=md["translational"]["x"]["gamma"], modes=md, channels=chans,
+                                 volume_m3=shapes.volume(mdl.p), extents_nm=list(shapes.extents(mdl.p)),
+                                 density=shapes.density(mdl.p))
         except Exception as e:
             st["derived"] = dict(error=str(e))
         return st
@@ -474,8 +537,10 @@ class Controller:
         st = self.state
         with self.lock:
             if "particle" in p:
-                st["particle"].update(p["particle"])
-                particle_mass(st["particle"])            # checks the values
+                new = dict(st["particle"], **p["particle"])
+                new = shapes.normalise(new)              # checks the values, fills in the new shape's defaults
+                particle_model(new)                      # and that the model can be built (numpy for non-spheres)
+                st["particle"] = new
             if "gas" in p:
                 for k, v in p["gas"].items():
                     if k in ("pressure_mbar", "temperature_K"):
@@ -530,6 +595,16 @@ class Controller:
                 for key in ("label", "follow", "follow_fraction"):
                     if key in meta:
                         c[key] = meta[key]
+                if "mode_type" in meta:
+                    if meta["mode_type"] not in shapes.MODE_TYPES:
+                        raise ValueError(f"mode type is one of {', '.join(shapes.MODE_TYPES)}")
+                    if meta["mode_type"] != c.get("mode_type", "translational"):
+                        self.say(f"channel {k} ({c.get('label')}): marked {meta['mode_type']}")
+                    c["mode_type"] = meta["mode_type"]
+                if "mode_axis" in meta:
+                    if meta["mode_axis"] not in ("x", "y", "z", None, ""):
+                        raise ValueError("the axis is x, y or z")
+                    c["mode_axis"] = meta["mode_axis"] or None
             self._save()
 
     # ---- hardware ---------------------------------------------------------------
@@ -712,7 +787,12 @@ class Controller:
         res = self.__dict__.setdefault("cal", {})
         with self.lock:
             if step == "thermal":
-                mass = float(p["mass"]) if p.get("mass") else particle_mass(self.state["particle"])
+                if p.get("mass"):
+                    mass = float(p["mass"])
+                elif "k" in p:                          # the channel's mode: a mass, or for a libration a moment of inertia
+                    mass, _ = mode_mass(self.state["particle"], self.state["channels"][str(int(p["k"]))], int(p["k"]))
+                else:
+                    mass = particle_mass(self.state["particle"])
                 res["thermal"] = cal.thermal(float(p["f0"]), int(p.get("source", 0)), mass,
                                              float(p.get("temperature", self.state["gas"]["temperature_K"])),
                                              others=[f for f in self._others(int(p.get("k", -1)))
@@ -746,7 +826,9 @@ class Controller:
             try:                                          # for scaling to the gas damping at a later pressure
                 pi = self.pressure_info()
                 rec["pressure_mbar"], rec["pressure_source"] = pi["mbar"], pi["source"]
-                rec["gas_damping"] = gas_damping(self.state["particle"], dict(self.state["gas"], pressure_mbar=rec["pressure_mbar"]))
+                t, ax = mode_of(self.state["channels"][str(int(p["k"]))], int(p["k"]))
+                rec["mode_type"], rec["mode_axis"], rec["unit"] = t, ax, ("rad" if t == "librational" else "m")
+                rec["gas_damping"] = gas_damping(self.state["particle"], dict(self.state["gas"], pressure_mbar=rec["pressure_mbar"]), t, ax)
             except Exception:
                 pass
             self.state["calibration"][str(int(p["k"]))] = rec
@@ -897,6 +979,7 @@ class Controller:
                         order=[[q, k] for q in range(passes) for k in chans], index=0,
                         best={}, sweeps=[], running=True, done=False, aborted=None,
                         apply="best" if (p.get("at_end") == "best" or p.get("end_at_best")) else "restore",
+                        particle=dict(self.state["particle"]),
                         snapshot={str(k): dict(phase_deg=float(self.state["channels"][str(k)].get("phase_deg", 0.0)),
                                                linear_gain=float(self.state["channels"][str(k)].get("linear_gain", 0.0)))
                                   for k in chans},
@@ -1011,7 +1094,7 @@ class Controller:
         others = {kk: cc for kk, cc in self.state["channels"].items()
                   if cc.get("configured") and cc.get("f0") and int(cc.get("input", 1)) == meas}
         try:
-            mass = particle_mass(self.state["particle"])
+            mass = mode_mass(self.state["particle"], c, k)[0]       # a moment of inertia for a libration
         except Exception:
             mass = float((cal or {}).get("mass", 3.4e-18))
 
@@ -1749,6 +1832,9 @@ class Controller:
                     r["files"] += 1
                 r["done"] += n / fs_hw
             meta = dict(measurement=r["measurement"], gas=dict(self.state["gas"]), gauge=self.gauge_desc(),
+                        particle=dict(self.state["particle"]),
+                        modes={cc.get("label") or kk: dict(zip(("type", "axis"), mode_of(cc, int(kk))), f0=cc.get("f0"))
+                               for kk, cc in self.state["channels"].items() if cc.get("configured")},
                         pressure_log="time, 0, 0, pressure (mbar), source (gauge: live reading; held: the gauge's last reading, gauge lost; typed)",
                         signals=[q.upper() for q in srcs], sample_rate=fs, dec=dec,
                         seconds_asked=r["seconds"], seconds_recorded=round(r["done"], 6), files=r["files"],
@@ -1922,7 +2008,8 @@ class Controller:
         g = float(cal["gamma"])
         try:
             if cal.get("gas_damping"):
-                gn = gas_damping(self.state["particle"], dict(self.state["gas"], pressure_mbar=self.pressure_now()))
+                gn = gas_damping(self.state["particle"], dict(self.state["gas"], pressure_mbar=self.pressure_now()),
+                                 cal.get("mode_type", "translational"), cal.get("mode_axis") or "x")
                 return g * gn / float(cal["gas_damping"])
         except Exception:
             pass
@@ -1988,6 +2075,10 @@ class Controller:
                                           "best_edge", "measurement")}
         e["kind"] = e["kind"] or "phase"
         e["hid"] = e["hid"] or f"{e['kind']}-{e['k']}-{int(time.time() * 1000)}"
+        try:
+            e["mode_type"], e["mode_axis"] = mode_of(self.state["channels"][str(e["k"])], int(e["k"]))
+        except Exception:
+            pass
         e["t"] = time.time()
         try:
             pi = self.pressure_info()
@@ -2045,10 +2136,61 @@ class Controller:
             time.sleep(1.0)
             try:
                 self._gauge_watch()
+                self._drift_tick()
                 self._pf_tick()
             except Exception as e:                           # never let it die
                 self.say(f"gain following the pressure: {e}")
                 time.sleep(10.0)
+
+    def _drift_tick(self):
+        """Each labelled mode's frequency against the pressure, kept when the pressure has moved 5 % since the
+        last point (for telling a free rotation, whose frequency goes as 1/p, from a trapped motion)."""
+        p = float(self.pressure_now())
+        dr = self.__dict__.setdefault("drift", {})
+        for kk, c in self.state["channels"].items():
+            if not (c.get("configured") and c.get("f0")):
+                dr.pop(kk, None)
+                continue
+            h = dr.setdefault(kk, [])
+            f = float(c["f0"])
+            if h and abs(f / h[-1][1] - 1) > 0.5 and abs(p / h[-1][0] - 1) < 0.05:
+                h.clear()                                   # relabelled onto another peak
+            if not h or abs(math.log(p / h[-1][0])) > 0.05:
+                h.append((p, f))
+                del h[:-60]
+
+    def _drift_slope(self, kk):
+        h = getattr(self, "drift", {}).get(str(kk)) or []
+        s, span = shapes.drift_slope(h)
+        return dict(slope=s, span=span, points=len(h))
+
+    def modes_check(self, p):
+        """Suggestions and the damping check for the labelled modes. p: widths {k: FWHM Hz} measured on the
+        page (feedback off), and optionally peak {f, width_hz} for a peak about to be labelled."""
+        st = self.state
+        gas_now = dict(st["gas"], pressure_mbar=self.pressure_now())
+        md = particle_model(st["particle"]).modes(gas_now)
+        on = bool(st["output"].get("on"))
+        widths = {str(k): v for k, v in (p.get("widths") or {}).items()}
+        trans_f = [float(c["f0"]) for kk, c in st["channels"].items()
+                   if c.get("configured") and c.get("f0") and mode_of(c, int(kk))[0] == "translational"]
+        out = dict(pressure_mbar=gas_now["pressure_mbar"], pressure_source=self.pressure_info()["source"], suggestions={}, items=[])
+        for kk, c in st["channels"].items():
+            if not (c.get("configured") and c.get("f0")):
+                continue
+            fb = on and bool(c.get("enabled"))
+            w = widths.get(kk)
+            w = float(w) if w not in (None, "") else None
+            dr = self._drift_slope(kk)
+            out["suggestions"][kk] = shapes.suggest(md, float(c["f0"]), w, dr["slope"], fb,
+                                                    [f for f in trans_f if abs(f - float(c["f0"])) > 1.0])
+            t, ax = mode_of(c, int(kk))
+            out["items"].append(dict(k=int(kk), label=c.get("label") or kk, type=t, axis=ax, width_hz=w, feedback=fb))
+        out["check"] = shapes.check(md, out["items"])
+        if p.get("peak"):
+            pk = p["peak"]
+            out["peak"] = shapes.suggest(md, float(pk.get("f") or 0) or None, pk.get("width_hz"), None, False, trans_f)
+        return out
 
     def _pf_tick(self):
         g = self.state["gas"]
@@ -2525,6 +2667,9 @@ def make_handler(ctl):
                     import drivesave
                     return self._send(200, {"drives": drivesave.drives(ctl.sim is not None), "save": ctl.state.get("save"),
                                             "status": ctl.writer.status})
+                if u.path == "/api/particle_meta":              # shapes, materials, polarisations for the page
+                    return self._send(200, dict(shapes=shapes.SHAPES, materials=shapes.MATERIALS, density=shapes.DENSITY,
+                                                polarisations=shapes.POLARISATIONS, mode_types=list(shapes.MODE_TYPES)))
                 if u.path == "/api/sweeps":
                     return self._send(200, {"history": ctl.sweep_history()})
                 if u.path == "/api/sweep_plan":                 # a plan with its finished sweeps (for saving)
@@ -2601,6 +2746,8 @@ def make_handler(ctl):
                     return self._send(200, ctl.gauge_detect(p))
                 elif u.path == "/api/gauge/cancel":
                     ctl.gauge_job["cancel"] = True
+                elif u.path == "/api/modes/check":
+                    return self._send(200, dict(ctl.modes_check(p), ok=True))
                 elif u.path == "/api/gauge/check":
                     return self._send(200, ctl.gauge_check(p))
                 elif u.path == "/api/gauge/ports":

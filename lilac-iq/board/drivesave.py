@@ -609,6 +609,8 @@ def results(plan, cur, channels, inputs, software="levfb"):
         refine_span=plan.get("refine") or None, optimum=best, optimum_metric=best_metric,
         applied=list(best) if plan.get("done") and plan.get("apply") == "best" else [], aborted=plan.get("aborted"),
         iq_modules=modules, psd_windows=windows, board=socket.gethostname(), initial_state=plan.get("snapshot"),
+        particle=plan.get("particle"),
+        mode_types={channels[str(k)].get("label") or f"ch{k}": channels[str(k)].get("mode_type") or "translational" for k in plan["channels"]},
         n_averages=st.get("avg"), normalised_by_no_fb=st.get("ref") == "off",
         reference="feedback off" if st.get("ref") == "off" else "the channel as it was",
         metric_description="Relative cooling metric as experimentcontrol's: the area under the PSD (V^2, the input's range) within the channel's "

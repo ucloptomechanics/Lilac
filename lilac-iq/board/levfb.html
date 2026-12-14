@@ -205,6 +205,9 @@
   /* find a gauge */
   #gz_modal { position:fixed; inset:0; z-index:820; background:rgba(8,10,14,.72); display:flex; align-items:center; justify-content:center; padding:2vh 2vw; }
   #gz_modal[hidden] { display:none; }
+  #mc_modal { position:fixed; inset:0; z-index:820; background:rgba(8,10,14,.72); display:flex; align-items:center; justify-content:center; padding:2vh 2vw; }
+  #mc_modal[hidden] { display:none; } #mc_modal td, #mc_modal th { vertical-align:top; }
+  #mc_modal table { width:100%; } #mc_modal td:last-child { white-space:normal; min-width:220px; } #mc_modal td:not(:last-child) { white-space:nowrap; }
   .gz { background:var(--panel); border:1px solid var(--line); border-radius:12px; width:min(820px, 96vw); max-height:94vh; overflow:auto; padding:16px 18px; font-size:13px; line-height:1.45; }
   .gz h2 { margin:0; font-size:16px; } .gz_head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
   .gz_warn { border:1px solid var(--warn); background:var(--warn-soft); border-radius:8px; padding:8px 10px; margin:8px 0; }
@@ -412,9 +415,12 @@
     <section>
       <h2>Particle and gas</h2>
       <div class="fields">
-        <label>Shape<select id="shape" data-p><option value="sphere">sphere</option></select></label>
-        <label>Diameter (nm)<input id="diam" type="number" step="1" data-p></label>
-        <label class="wide">Material<select id="material" data-p><option>silica (Stöber)</option><option>silica (fused)</option><option>silicon</option></select></label>
+        <label class="wide" title="The particle's shape: it sets the mass, the moments of inertia, and the gas damping of each kind of motion">Shape<select id="shape" data-p><option value="sphere">sphere</option></select></label>
+        <span id="pfields" style="display:contents"></span>
+        <label class="wide">Material<select id="material" data-p><option>silica (Stöber)</option></select></label>
+        <label id="dens_l" hidden title="The custom material's density">Density (kg/m³)<input id="dens" type="number" step="10" min="100" max="25000" data-p></label>
+        <label class="wide" title="What holds the particle's orientation. Optical, linear: an anisotropic particle's longest axis lines up with the polarisation and librates about the other two axes. Optical, circular: it spins about its shortest axis, along the beam (z). Held by another field (a Paul trap's field, a magnet): its long axis, or a magnetic particle's moment, lies along the axis chosen and librates about the other two, whatever its shape. Not aligned: it tumbles, the damping is the same in every direction and nothing librates. Sets which gas damping goes with x, y and z">Alignment<select id="pol" data-p><option value="x">optical, linear along x</option></select></label>
+        <span class="tiny wide" id="p_about"></span>
         <label>Pressure (mbar)<input id="press" type="number" step="0.1" data-g></label>
         <label>Gas temp. (K)<input id="gas_t" type="number" step="1" data-g></label>
         <label class="check wide" title="Read the pressure from a vacuum gauge or its controller, through a USB serial adapter on the board. Lilac only reads: it never changes a gauge's settings or switches one on or off. If the gauge stops answering (unplugged, off), its last reading is held and the Pressure box opens for updating by hand; the gauge takes over again when it answers"><input id="g_live" type="checkbox" data-g> live from the gauge</label>
@@ -427,6 +433,8 @@
       </div>
       <span class="tiny" id="g_status"></span>
       <span class="tiny" id="derived"></span>
+      <div class="hrow" style="margin-top:6px"><button type="button" class="sm" id="b_mcheck" title="For each labelled mode: the kind of motion it is likely to be (from the particle, its linewidth and how its frequency has moved with pressure), and whether its linewidth agrees with the gas damping predicted for what it is marked as. Switch the feedback off first for the linewidths to mean anything">Check modes</button>
+        <span class="tiny" id="mcheck_st"></span></div>
     </section>
     <section id="cal_card">
       <div class="hrow"><h2 id="cal_title">Calibrate</h2><span class="info"><button type="button" class="ibtn" aria-label="About the calibration" aria-expanded="false">i</button><span class="itext" hidden>Feedback must be off for this mode. A row's <b>Cal</b> button fills in the channel, input and f0.<br><br><b>1. Thermal</b>: at the entered pressure and temperature, the peak's area gives the detector's sensitivity (V per metre); the mode's temperature then shows live.<br><b>2. Loop</b>: a small test tone on the actuator measures the whole loop (actuator, particle, detector, delays). Its amplitude is chosen by itself, starting tiny, so the mode is driven no harder than its thermal motion: a strong tone pushes the particle out of the linear part of the trap. A tone set by hand below is put back afterwards.<br><b>3. Damp</b>: sets the phase and gain for pure damping at the chosen extra damping (× the gas damping) and switches the channel on.</span></span></div>
@@ -538,8 +546,11 @@
       <li>Connect OUT1 and OUT2 to the actuators: electrodes (linear feedback on a charged particle) and/or a driver's amplitude input
         (parametric feedback), or choose <b>IQ drive</b> to run an AOM. Keep the outputs off for now.
         If a driver's input takes only part of ±1 V (e.g. 0 to 1 V), set <b>OUT1 / OUT2 lowest and highest</b> under Outputs: the FPGA holds each output inside that range whatever the feedback asks for.</li>
-      <li>Enter the particle (diameter, material) and the gas (pressure, temperature) under <b>Particle and gas</b>: the mass and the gas
-        damping follow from them. To read the pressure from a gauge, plug a USB serial adapter into the board (RS232 or RS485, as the controller needs), press
+      <li>Enter the particle (shape, size, material, and what aligns it) and the gas (pressure, temperature) under <b>Particle and gas</b>:
+        the mass, the moments of inertia and the gas damping of each kind of motion follow from them (spheres, dumbbells, trimers, rods,
+        spheroids, cuboids and bipyramids; a custom material by its density). An anisotropic particle's longest axis lines up with a linear
+        polarisation, so the damping differs between x, y and z, and it librates. In a Paul or magnetic trap choose <b>held by another field</b>
+        and the axis the particle's long axis (or magnetic moment) lies along, or <b>not aligned</b> if it tumbles. To read the pressure from a gauge, plug a USB serial adapter into the board (RS232 or RS485, as the controller needs), press
         <b>Find gauge…</b>, tick the port and the kinds of controller you have (Pfeiffer TPG, Edwards TIC, ADC or AGC, InstruTech Hornet,
         Pfeiffer DigiLine), and <b>Use</b> the one found; then tick <b>live from the gauge</b>. Lilac only reads: it never switches a gauge
         or changes its settings. A Hornet must be set to the ASCII protocol (SETUP COMMS → FORMAT) and replies in its own units
@@ -571,6 +582,12 @@
       <li><b>Squashing.</b> The detector on the channel's own input is <b>in loop</b>: with enough gain the feedback writes the detector's noise onto the particle, and the spectrum beside the peak dips <i>below</i> the open-loop floor. The peak then looks smaller than the motion is, so the in-loop peak alone is not the temperature. With a thermal calibration (it stores the open-loop floor and peak), the T column and tiles show <b>≈ T</b>: the closed-loop model fitted to the spectrum gives the damping the feedback adds and from it the motion itself, the detector noise fed back included (hover for the fitted damping, what the gain predicts, and the in-loop reading). It assumes the detector noise is white near the mode, does not itself push the particle, and has not changed since the calibration: recalibrate after changing the laser power or alignment. Where it cannot be fitted, <b>⚠ squashed</b> shows once the floor beside the peak is under half the stored floor. Lower the gain until the dip goes, or measure on a second detector on the other input (<b>out of loop</b>; a sweep's <b>Measure on</b> menu does this, with a thermal calibration of the mode on that input for temperatures). The thermal step reports how far the peak stands above the floor, and from it the best extra damping and the lowest temperature the detection allows (about 2 T<sub>gas</sub> / R for a peak R times the floor in amplitude); beyond that, more gain squashes.</li>
       <li>For a mode without linear actuation, use parametric feedback: a negative value cools; it needs the drive's amplitude input. Its phase does not depend on the linear phase.</li>
       <li>Lower the pressure gradually: the gas damping falls, the modes narrow, and the feedback takes over. The best gain falls too, as the square root of the pressure: with the gauge live, tick <b>Gain follows pressure (√p)</b> under a channel's More, after setting the best gain (a gain sweep is the quickest way), and the gain then follows the pressure from there, within the min and max you set (the minimum keeps feedback on in high vacuum, where heating that does not come from gas remains). A gain you type later becomes the new reference.</li>
+      <li><b>What each peak is.</b> Under a channel's More, <b>Motion</b> marks its peak as a translation (x, y or z), a libration or a free
+        rotation. A libration is calibrated in radians with the moment of inertia, and its temperature follows from that; a free rotation
+        (spinning, its frequency going as 1/pressure) has no temperature. With the feedback off, <b>Check modes</b> (Particle and gas)
+        suggests the likely kind of motion for each labelled peak, from the particle, its linewidth and how its frequency has moved with
+        the pressure, and compares each linewidth with the gas damping predicted for what it is marked as: one mode far off suggests a
+        wrong assignment; all of them off by the same factor suggests the pressure, the size or the density.</li>
       <li><b>Taking the gauge away</b> (unplugged so that it does not charge the particle, switched off, or its cable out): leave <b>live from the gauge</b> ticked. After 5 s without a reading its last reading is held and used everywhere, the pressure pill turns orange, and the Pressure box opens for typing: update it by hand as the pressure changes. Gain follows pressure carries on from the held or typed value. When the gauge answers again it takes over by itself. The gain never jumps: it moves at most 10 % per second towards the new value, whether the pressure was typed or the gauge came back.</li>
     </ul>
     <h3>5. During a run</h3>
@@ -586,6 +603,13 @@
     </ul>
   </div>
 </main>
+<div id="mc_modal" hidden role="dialog" aria-modal="true" aria-labelledby="mc_title">
+  <div class="gz">
+    <div class="gz_head"><h2 id="mc_title">Check modes</h2><span><button type="button" class="sm" id="mc_again">Check again</button> <button type="button" class="sm" id="mc_close">Close</button></span></div>
+    <div class="tiny" id="mc_sub"></div>
+    <div id="mcheck" class="small"></div>
+  </div>
+</div>
 <div id="gz_modal" hidden role="dialog" aria-modal="true" aria-labelledby="gz_title">
   <div class="gz">
     <div class="gz_head"><h2 id="gz_title">Find a vacuum gauge</h2><button type="button" class="sm" id="gz_close">Close</button></div>
@@ -717,6 +741,8 @@ $("ch").innerHTML = Array.from({ length: NCH }, (_, k) => `<tr class="main" data
   <label title="The gain never goes below this many times the reference (keeps some feedback in high vacuum, where other heating remains)">min × <input data-f="pfmin" class="t" type="number" step="0.01" min="0" style="width:64px"></label>
   <label title="The gain never goes above this many times the reference">max × <input data-f="pfmax" class="t" type="number" step="0.1" min="0" style="width:64px"></label>
   <span class="small" data-f="pfst"></span>
+  <label title="What this peak is: a translation along x, y or z, a libration (an anisotropic particle's long axis rocking about the polarisation), or a free rotation (spinning; its frequency goes as 1/pressure). Sets the gas damping it is compared with, and for a libration the thermal calibration in radians with the moment of inertia. Check modes (Particle and gas) suggests one">Motion <select data-f="mtype"><option value="translational:x">translation x</option><option value="translational:y">translation y</option><option value="translational:z">translation z</option><option value="librational:">libration</option><option value="rotational:">rotation</option></select></label>
+  <span class="small" data-f="msug"></span>
   <button class="sm" data-a="cal">Cal</button>
   <button class="sm" data-a="clear" title="Remove this mode's label: clear the channel's frequency">Remove label</button>
   <span class="small" data-f="now"></span>
@@ -736,8 +762,15 @@ function rowParams(k) {
            follow: fld(k, "follow").checked, follow_fraction: +fld(k, "frac").value,
            pfollow: fld(k, "pf").checked, pf_min: Math.max(0, +fld(k, "pfmin").value || 0.05), pf_max: Math.max(0, +fld(k, "pfmax").value || 2) };
 }
+function modeValue(c) {                       // the Motion menu's value for a channel
+  const t = c.mode_type || "translational";
+  if (t !== "translational") return t + ":";
+  const lab = String(c.label || "").trim().toLowerCase();
+  return "translational:" + (c.mode_axis || (["x", "y", "z"].includes(lab) ? lab : "x"));
+}
 function fillRow(k, c) {
   fld(k, "label").value = c.label; fld(k, "input").value = String(c.input);
+  if (document.activeElement !== fld(k, "mtype")) fld(k, "mtype").value = modeValue(c);
   fld(k, "f0").value = c.f0 ? (c.f0 / 1e3).toFixed(2) : "";
   fld(k, "bw").value = c.f0 ? +(c.f0 / c.q / 1e3).toPrecision(3) : "";
   fld(k, "order").value = String(c.order || 4); fld(k, "lim").value = c.linear_limit;
@@ -799,6 +832,11 @@ for (let k = 0; k < NCH; k++) {
     const f = el.dataset.f;
     fracWarning();
     if (f === "f0") tracked[k] = +fld(k, "f0").value * 1e3 || null;   // a typed f0 sends the label there
+    if (f === "mtype") {
+      const [t, ax] = el.value.split(":");
+      api("/api/state", { channels: { [k]: { mode_type: t, mode_axis: ax || null } } }).then(() => load(false)).catch((e) => alert(e.message));
+      return;
+    }
     if (["label", "follow", "frac"].includes(f)) {
       const p = rowParams(k);
       api("/api/state", { channels: { [k]: { label: p.label, follow: p.follow, follow_fraction: p.follow_fraction } } })
@@ -842,8 +880,9 @@ const BOARD_FIELDS = [                         // element, where the board keeps
   ["jp1", (d) => d.inputs["1"], (v) => ["/api/state", { inputs: { 1: v } }]],
   ["jp2", (d) => d.inputs["2"], (v) => ["/api/state", { inputs: { 2: v } }]],
   ["shape", (d) => d.particle.shape, (v) => ["/api/state", { particle: { shape: v } }]],
-  ["diam", (d) => d.particle.diameter_nm, (v) => ["/api/state", { particle: { diameter_nm: +v } }]],
-  ["material", (d) => d.particle.material, (v) => ["/api/state", { particle: { material: v } }]],
+  ["material", (d) => d.particle.material, (v) => ["/api/state", { particle: v === "custom" ? { material: v, density: +$("dens").value || 2000 } : { material: v } }]],
+  ["dens", (d) => d.particle.density, (v) => ["/api/state", { particle: { material: "custom", density: +v } }]],
+  ["pol", (d) => d.particle.polarisation || "x", (v) => ["/api/state", { particle: { polarisation: v } }]],
   ["press", (d) => d.gas.pressure_mbar, (v) => ["/api/state", { gas: { pressure_mbar: +v } }]],
   ["gas_t", (d) => d.gas.temperature_K, (v) => ["/api/state", { gas: { temperature_K: +v } }]],
   ["g_live", (d) => !!d.gas.live, (v) => ["/api/state", { gas: { live: v } }]],
@@ -857,6 +896,89 @@ for (const [id, , send] of BOARD_FIELDS) {
   const el = $(id); if (!el) continue;
   el.addEventListener("change", () => { const [path, body] = send(el.type === "checkbox" ? el.checked : el.value); act(path, body); });
 }
+// ---------------------------------------------------------------- the particle: shape fields, predictions, Check modes
+let PMETA = null, pShape = null;
+api("/api/particle_meta").then((m) => {
+  PMETA = m;
+  $("shape").innerHTML = Object.entries(m.shapes).map(([id, s]) => `<option value="${id}">${esc(s.name)}</option>`).join("");
+  $("material").innerHTML = m.materials.map((x) => `<option value="${esc(x)}">${esc(x)}${m.density[x] ? ` (${m.density[x]} kg/m³)` : x === "custom" ? " (type a density)" : ""}</option>`).join("");
+  $("pol").innerHTML = Object.entries(m.polarisations).map(([id, t]) => `<option value="${id}">${esc(t)}</option>`).join("");
+  pShape = null; if (S) { particleFields(S); boardFields(S, null, true); }
+}).catch(() => {});
+function particleFields(d) {
+  if (!PMETA || !d.particle) return;
+  const p = d.particle, sh = PMETA.shapes[p.shape] || PMETA.shapes.sphere;
+  if (pShape !== p.shape) {                    // the shape's own fields
+    pShape = p.shape;
+    $("pfields").innerHTML = sh.fields.map(([key, label, def, lo, hi]) =>
+      `<label title="${escA(label)}: ${lo} to ${hi}">${esc(label)}<input data-pf="${key}" type="number" step="${key === "spacing" ? 0.01 : 1}" min="${lo}" max="${hi}"></label>`).join("");
+    for (const el of $("pfields").querySelectorAll("[data-pf]"))
+      el.addEventListener("change", () => act("/api/state", { particle: { [el.dataset.pf]: +el.value } }));
+    $("p_about").textContent = sh.about;
+  }
+  for (const el of $("pfields").querySelectorAll("[data-pf]")) {
+    const v = p[el.dataset.pf];
+    if (document.activeElement !== el && v != null && String(el.value) !== String(v)) el.value = v;
+  }
+  $("dens_l").hidden = p.material !== "custom";
+}
+function derivedText(dv) {
+  const md = dv.modes, hz = (g) => (g / 2 / Math.PI).toPrecision(3) + " Hz", P = dv.pressure_mbar.toPrecision(3);
+  if (!md) return `mass ${dv.mass_kg.toExponential(3)} kg; at ${P} mbar the gas damping is ${hz(dv.gas_damping)} (linewidth)`;
+  const tr = md.translational, same = Math.abs(tr.x.gamma / tr.y.gamma - 1) < 0.005 && Math.abs(tr.x.gamma / tr.z.gamma - 1) < 0.005;
+  const ext = (dv.extents_nm || []).map((x) => Math.round(x)).join(" × ");
+  return `mass ${dv.mass_kg.toExponential(3)} kg${ext ? ` (${ext} nm)` : ""}; at ${P} mbar the gas damping (linewidth) is ` +
+    (same ? `${hz(tr.x.gamma)} for every translation` : `x ${hz(tr.x.gamma)}, y ${hz(tr.y.gamma)}, z ${hz(tr.z.gamma)}`) +
+    (md.librational ? `; libration ${hz(md.librational.gamma)}` : "") +
+    (md.orientation === "field" ? `; held along ${md.aligned_along} by the field` : md.orientation === "none" ? "; not aligned (tumbling)" :
+      md.anisotropic ? (md.orientation === "linear" ? `; its longest axis lines up with the polarisation (${md.aligned_along})` : "; it spins about z") : "") + ".";
+}
+const escA = (t) => esc(t).replace(/"/g, "&quot;");
+const MODE_NAME = (t, ax) => t === "translational" ? `translation${ax ? " " + ax : ""}` : t === "librational" ? "libration" : "rotation";
+$("mc_close").onclick = () => { $("mc_modal").hidden = true; };
+$("mc_again").onclick = () => $("b_mcheck").click();
+$("mc_modal").addEventListener("click", (ev) => { if (ev.target === $("mc_modal")) $("mc_modal").hidden = true; });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") $("mc_modal").hidden = true; });
+$("b_mcheck").onclick = async () => {
+  if (!S) return;
+  const widths = {}, from = {}, src = specInput();
+  for (let k = 0; k < NCH; k++) {
+    const c = S.channels[String(k)];
+    if (!c.configured || !c.f0) continue;
+    if (c.input === src && tracked[k]) {
+      const w = fwhm(tracked[k]);
+      if (w > 0 && w < 0.1 * tracked[k] && w > 2 * df) { widths[k] = w; from[k] = "spectrum"; continue; }   // a clear peak, resolved
+    }
+    const cal = S.calibration[String(k)];        // else its thermal calibration's linewidth, scaled to the pressure now
+    if (cal && cal.linewidth && cal.pressure_mbar && S.derived.pressure_mbar) { widths[k] = cal.linewidth * S.derived.pressure_mbar / cal.pressure_mbar; from[k] = "calibration"; }
+  }
+  $("mcheck_st").textContent = "checking…";
+  try {
+    const r = await api("/api/modes/check", { widths });
+    $("mcheck_st").textContent = `at ${(+r.pressure_mbar).toPrecision(3)} mbar (${r.pressure_source})` + (S.output.on ? "; outputs on: channels with feedback are not compared" : "");
+    const rows = r.check.rows.map((row) => {
+      const sg = r.suggestions[String(row.k)] || {}, now = MODE_NAME(row.type, row.axis), sug = MODE_NAME(sg.type, sg.axis);
+      const differs = sg.type && (sg.type !== row.type || (sg.axis && sg.axis !== row.axis));
+      fld(row.k, "msug").textContent = sg.type ? `suggested: ${sug}${sg.strength === "weak" ? " (weak)" : ""}` : "";
+      fld(row.k, "msug").title = (sg.reasons || []).join("; ");
+      return `<tr><td>${esc(row.label)}</td><td>${now}</td><td title="${escA((sg.reasons || []).join("; "))}">${differs ? "<b>" + sug + "</b>" : sug}${sg.strength === "weak" ? " <span class='tiny'>(weak)</span>" : ""}` +
+        (differs ? ` <button type="button" class="sm" data-muse="${row.k}" data-mv="${sg.type}:${sg.axis || ""}">Use</button>` : "") + `</td>` +
+        `<td>${row.width_hz ? (+row.width_hz).toPrecision(3) + " Hz" + (from[row.k] === "calibration" ? " <span class='tiny'>(cal.)</span>" : "") : "–"}</td>` +
+        `<td>${row.predicted_hz ? (+row.predicted_hz).toPrecision(3) + " Hz" : "–"}</td><td>${row.ratio ? row.ratio.toFixed(2) : ""}</td><td>${esc(row.note || "")}</td></tr>`;
+    }).join("");
+    $("mcheck").innerHTML = !rows ? "No labelled modes to check." :
+      `<table class="small"><tr><th>Mode</th><th>marked</th><th>suggested</th><th>linewidth</th><th>predicted</th><th>ratio</th><th></th></tr>${rows}</table>` +
+      (r.check.notes.length ? `<ul>${r.check.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : "") +
+      `<span class="tiny">Hover a suggestion for its reasons. Linewidths from the spectrum (feedback off) or, where the mode is not on it, from the thermal calibration.</span>`;
+    $("mc_sub").textContent = `${(S.particle && PMETA && PMETA.shapes[S.particle.shape] ? PMETA.shapes[S.particle.shape].name : "")}, ${S.particle.material}; ` + $("mcheck_st").textContent;
+    $("mc_modal").hidden = false;
+    for (const b of $("mcheck").querySelectorAll("[data-muse]")) b.onclick = async () => {
+      const [t, ax] = b.dataset.mv.split(":");
+      await act("/api/state", { channels: { [b.dataset.muse]: { mode_type: t, mode_axis: ax || null } } });
+      $("b_mcheck").click();
+    };
+  } catch (e) { $("mcheck_st").textContent = e.message; }
+};
 function boardFields(d, prev, all) {           // show what the board holds: on opening and on Sync all, else what changed there
   for (const [id, get] of BOARD_FIELDS) {
     const el = $(id); if (!el) continue;
@@ -921,10 +1043,11 @@ function status(d) {
     gg.mbar != null ? `gauge: ${gg.mbar.toExponential(2)} mbar (${gg.age < 2 ? "now" : gg.age.toFixed(0) + " s ago"})` : "gauge: waiting…";
   $("g_status").classList.toggle("warn", away);
   if (psrc === "gauge" && dv.pressure_mbar != null) $("press").value = +dv.pressure_mbar.toPrecision(3);
-  $("derived").textContent = dv.error ? dv.error :
-    `mass ${dv.mass_kg.toExponential(3)} kg; at ${dv.pressure_mbar.toPrecision(3)} mbar the gas damping is ` +
-    `${(dv.gas_damping / 2 / Math.PI).toPrecision(3)} Hz (linewidth)`;
-  $("cal_mass").textContent = dv.mass_kg ? `mass ${dv.mass_kg.toExponential(3)} kg, gas ${d.gas.temperature_K} K (from Particle and gas)` : "";
+  particleFields(d);
+  $("derived").textContent = dv.error ? dv.error : derivedText(dv);
+  { const kc = +$("cal_k").value, dc = (dv.channels || {})[String(kc)] || {};
+    $("cal_mass").textContent = !dv.mass_kg ? "" : dc.type === "librational" && dc.m ? `a libration: moment of inertia ${dc.m.toExponential(3)} kg m², gas ${d.gas.temperature_K} K (from Particle and gas)` :
+      dc.type === "rotational" ? "marked as a free rotation: no thermal calibration" : `mass ${dv.mass_kg.toExponential(3)} kg, gas ${d.gas.temperature_K} K (from Particle and gas)`; }
   for (let k = 0; k < NCH; k++) {
     const c = d.channels[String(k)], cell = fld(k, "now");
     fld(k, "dot").className = "dot " + (!c.configured ? "" : c.enabled ? "on" : "off");
@@ -1460,8 +1583,14 @@ function inloopT(spec, df0, cal, gNow, Tnow, fGuess, exclude = [], others = []) 
            why: !(r.fit > 0.5 && r.fit < 2) ? "the model does not fit" : G / TWO_PI < 4 * df0 * r.kb ? "the response is narrower than a few bins" :
                 G / TWO_PI > 2 * lim ? "the response is wider than the spectrum around the mode" : "" };
 }
+function modeGamma(t, ax) {                 // the gas damping now (rad/s) predicted for a kind of motion
+  const md = S.derived && S.derived.modes; if (!md) return S.derived && S.derived.gas_damping;
+  if (t === "librational") return md.librational ? md.librational.gamma : null;
+  if (t === "rotational") return md.rotational.gamma;
+  return md.translational[ax || "x"].gamma;
+}
 function gammaNow(cal) {                    // the gas damping now (rad/s): the calibration's, scaled to the pressure now
-  const gn = S.derived && S.derived.gas_damping;
+  const gn = modeGamma(cal.mode_type || "translational", cal.mode_axis);
   return cal.gas_damping > 0 && gn > 0 ? cal.gamma * gn / cal.gas_damping : cal.gamma;
 }
 function extraFromGain(c, cal) {            // the extra damping the gain gives (× gas), from the Damp step
@@ -1487,13 +1616,22 @@ function temperatures() {
   if (!src) return;
   for (let k = 0; k < NCH; k++) {
     const cal = S.calibration[String(k)], c = S.channels[String(k)], cell = fld(k, "temp");
-    if (!cal || !c.configured || cal.input !== src || !tracked[k] || !m) { if (!cal) { cell.textContent = ""; cell.classList.remove("squash"); } continue; }
+    const dc = (S.derived.channels || {})[String(k)] || {}, mk = dc.m || m, gk = dc.gamma || gasG;
+    if (c.configured && dc.type === "rotational") {
+      cell.textContent = "rotation"; cell.classList.remove("squash");
+      cell.title = "Marked as a free rotation: it has no temperature (it is not a trapped, thermally driven motion). Its frequency should go as 1/pressure."; continue;
+    }
+    if (cal && c.configured && (cal.mode_type || "translational") !== (dc.type || "translational")) {
+      cell.textContent = "recalibrate"; cell.classList.add("squash");
+      cell.title = `Calibrated as a ${cal.mode_type || "translational"} mode, now marked ${dc.type}: the sensitivity was worked out for the other kind of motion. Run the thermal calibration again.`; continue;
+    }
+    if (!cal || !c.configured || cal.input !== src || !tracked[k] || !mk) { if (!cal) { cell.textContent = ""; cell.classList.remove("squash"); } continue; }
     if (tracked[k] + Math.min(5 * fwhm(tracked[k]), 0.1 * tracked[k]) > spanTop()) {   // (in loop the width can run wide)
       cell.textContent = "outside span"; cell.title = "The mode is above the spectrum's span: choose a higher Sample rate"; cell.classList.remove("squash");
       Tlast[k] = { out: true }; continue;
     }
     const w = Math.max(5 * fwhm(tracked[k]), 5 * df), area = peakArea(tracked[k], w);
-    const T = m * (2 * Math.PI * tracked[k]) ** 2 * area / cal.det ** 2 / KB;
+    const T = mk * (2 * Math.PI * tracked[k]) ** 2 * area / cal.det ** 2 / KB;   // mk: a moment of inertia for a libration
     const lw = fwhm(tracked[k]);
     const fT = fmtT(T);
     const inLoop = c.enabled && c.input === src;
@@ -1508,7 +1646,7 @@ function temperatures() {
         `gives ${est.extra.toPrecision(3)}× the gas damping` + (xg != null ? ` (the gain, by the Damp step: ${xg.toPrecision(3)}×)` : "") +
         `. The in-loop reading is ${fT}` + (sq ? `; the floor beside the peak is ${sq.toFixed(1)}× below the open-loop floor` : "") +
         `. It assumes the detector noise is white near the mode, does not push the particle, and has not changed since the calibration.`;
-      Tlast[k] = { T: est.T, width: est.linewidth * 2 * Math.PI / (gasG || 1), sq, corr: true, Tin: T, x: est.extra };
+      Tlast[k] = { T: est.T, width: est.linewidth * 2 * Math.PI / (gk || 1), sq, corr: true, Tin: T, x: est.extra };
       continue;
     }
     if (est) {                                // in loop, fitted but not to be trusted: say so rather than show the in-loop number
@@ -1525,7 +1663,7 @@ function temperatures() {
       cell.title = `In-loop reading ${fT}, but not a temperature: the floor beside the peak is ${sq.toFixed(1)}× below the open-loop floor, ` +
         `so the feedback is writing detector noise onto the particle (squashing). Lower the gain until the dip goes, or measure on a second detector (out of loop).`;
     } else { cell.textContent = fT; cell.title = ""; cell.classList.remove("squash"); }
-    Tlast[k] = { T, width: gasG ? 2 * Math.PI * lw / gasG : 0, sq };
+    Tlast[k] = { T, width: gk ? 2 * Math.PI * lw / gk : 0, sq };
   }
 }
 const CUR = "ABC";                          // up to three cursors, kept across reloads
@@ -1737,7 +1875,7 @@ async function calStep(step, extra = {}) {
     const r = d.result, lines = [];
     const vpm = (det) => det / lsbPerV(+$("cal_src").value + 1);
     if (r.thermal) lines.push(`thermal: ${(r.thermal.f / 1e3).toFixed(2)} kHz, linewidth ${r.thermal.linewidth.toFixed(0)} Hz, ` +
-      `sensitivity ${vpm(r.thermal.det).toExponential(3)} V/m` +
+      `sensitivity ${vpm(r.thermal.det).toExponential(3)} ${modeValue(S.channels[String(kc)] || {}).startsWith("librational") ? "V/rad (a libration: moment of inertia " + (+r.thermal.mass).toExponential(3) + " kg m²)" : "V/m"}` +
       (r.thermal.peak_db !== undefined ? `; peak ${r.thermal.peak_db.toFixed(1)} dB above the floor: best extra damping ≈ ${(+r.thermal.best_extra).toPrecision(2)}× gas, ` +
         `lowest ≈ ${r.thermal.t_min >= 1 ? r.thermal.t_min.toPrecision(3) + " K" : (r.thermal.t_min * 1e3).toPrecision(3) + " mK"} (in loop, beyond that it squashes)` : ""));
     if (r.loop) lines.push(`loop measured`);
@@ -2576,7 +2714,7 @@ const TOUR = [
   { t: () => secOf("jp1"), h: "Inputs",
     b: "Set these as the jumpers are on the board: LV ±1 V or HV ±20 V. Gains in V/V and spectra in V/√Hz are worked out with them." },
   { t: () => secOf("shape"), h: "Particle and gas",
-    b: "The diameter and material give the mass; the pressure and gas temperature give the gas damping. The thermal calibration and every temperature rely on them. <b>Find gauge…</b> lists the board's serial adapters, checks one, and searches for a Pfeiffer, Edwards or InstruTech controller (it only reads; use it only with those makes). Then tick <b>live from the gauge</b>. If the gauge is later unplugged or stops answering, its last reading is held and the Pressure box opens: update it by hand until the gauge is back." },
+    b: "The shape, size and material give the mass and the moments of inertia; with the alignment (optical polarisation, another field, or none) and the pressure they give the gas damping of each kind of motion (x, y, z, libration). <b>Check modes</b> suggests what each labelled peak is and compares its linewidth with the prediction. The thermal calibration and every temperature rely on them. <b>Find gauge…</b> lists the board's serial adapters, checks one, and searches for a Pfeiffer, Edwards or InstruTech controller (it only reads; use it only with those makes). Then tick <b>live from the gauge</b>. If the gauge is later unplugged or stops answering, its last reading is held and the Pressure box opens: update it by hand until the gauge is back." },
   { t: () => document.querySelector("#tab_control .toolbar"), h: "What the plot measures",
     b: "<b>Start</b>/<b>Stop</b> the live view (it starts by itself). <b>Show</b> a spectrum, a time trace, or both; <b>Signal</b> is an input, an output, or a stage inside a channel, and <b>and</b> overlays a second one. <b>Averages</b>, <b>Time per spectrum</b>, <b>Sample rate</b> (the span) and <b>Resolution</b> set the measurement.<br><br><b>Freeze reference</b> keeps the spectrum as it is now, dashed, until you clear it: freeze one before cooling to see the change." },
   { t: () => $("c").parentElement, h: "The plot",

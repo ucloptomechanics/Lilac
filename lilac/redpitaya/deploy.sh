@@ -25,7 +25,7 @@ trap 'echo; echo "FAILED: see the message above." >&2' ERR
 echo "Copying to $RP ..."
 "${SSH[@]}" "$RP" "mkdir -p /root/levfb"
 "${SCP[@]}" "$REPO/board/levfb_server.py" "$REPO/board/levfb.html" "$REPO/board/spectrum.js" \
-            "$REPO/board/levfb_board.py" "$REPO/board/calibrate.py" "$REPO/board/gauge.py" "$REPO/board/drivesave.py" "$REPO/board/tls.py" "$REPO/board/auth.py" "$REPO/board/updater.py" "$REPO/board/VERSION" "$REPO/tools/bootstrap.sh" "$REPO/board/install_board.sh" \
+            "$REPO/board/levfb_board.py" "$REPO/board/calibrate.py" "$REPO/board/gauge.py" "$REPO/board/shapes.py" "$REPO/board/drivesave.py" "$REPO/board/tls.py" "$REPO/board/auth.py" "$REPO/board/updater.py" "$REPO/board/VERSION" "$REPO/tools/bootstrap.sh" "$REPO/board/install_board.sh" \
             "$REPO/model/levfb_model.py" "$REPO/model/levfb_regs.py" "$RP:/root/levfb/"
 if [ -f "$BIT" ]; then
   "${SCP[@]}" "$BIT" "$RP:/root/levfb.bit.bin"

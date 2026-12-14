@@ -33,7 +33,16 @@ if [ ! -d "$FP/v0.94" ]; then
   echo "ERROR: $FP/v0.94 not found. Is this Red Pitaya OS 3.00?" >&2
   exit 1
 fi
-for f in levfb_server.py levfb.html spectrum.js levfb_board.py calibrate.py gauge.py drivesave.py tls.py auth.py updater.py VERSION levfb_model.py levfb_regs.py; do
+# a board updated from 1.0.x got the files its own (older) updater knew: take the newer ones from the package
+# it has just unpacked and checked (the updater keeps it beside the install)
+for f in shapes.py; do
+  if [ ! -f "$DIR/$f" ]; then
+    for s in "$R/root/levfb_updates/staged/"*/board/"$f"; do
+      [ -f "$s" ] && cp "$s" "$DIR/$f" && echo "$f taken from the update package"
+    done
+  fi
+done
+for f in levfb_server.py levfb.html spectrum.js levfb_board.py calibrate.py gauge.py shapes.py drivesave.py tls.py auth.py updater.py VERSION levfb_model.py levfb_regs.py; do
   if [ ! -f "$DIR/$f" ]; then
     echo "ERROR: $DIR/$f is missing. Copy the files first." >&2
     exit 1
