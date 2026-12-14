@@ -206,7 +206,9 @@
   #gz_modal { position:fixed; inset:0; z-index:820; background:rgba(8,10,14,.72); display:flex; align-items:center; justify-content:center; padding:2vh 2vw; }
   #gz_modal[hidden] { display:none; }
   #mc_modal { position:fixed; inset:0; z-index:820; background:rgba(8,10,14,.72); display:flex; align-items:center; justify-content:center; padding:2vh 2vw; }
-  #mc_modal[hidden] { display:none; } #mc_modal td, #mc_modal th { vertical-align:top; }
+  #mc_modal[hidden], #sf_modal[hidden] { display:none; }
+  #sf_modal { position:fixed; inset:0; z-index:820; background:rgba(8,10,14,.72); display:flex; align-items:center; justify-content:center; padding:2vh 2vw; }
+  #sf_modal table { width:100%; } #sf_modal td, #sf_modal th { white-space:nowrap; } #mc_modal td, #mc_modal th { vertical-align:top; }
   #mc_modal table { width:100%; } #mc_modal td:last-child { white-space:normal; min-width:220px; } #mc_modal td:not(:last-child) { white-space:nowrap; }
   .gz { background:var(--panel); border:1px solid var(--line); border-radius:12px; width:min(820px, 96vw); max-height:94vh; overflow:auto; padding:16px 18px; font-size:13px; line-height:1.45; }
   .gz h2 { margin:0; font-size:16px; } .gz_head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
@@ -434,6 +436,7 @@
       <span class="tiny" id="g_status"></span>
       <span class="tiny" id="derived"></span>
       <div class="hrow" style="margin-top:6px"><button type="button" class="sm" id="b_mcheck" title="For each labelled mode: the kind of motion it is likely to be (from the particle, its linewidth and how its frequency has moved with pressure), and whether its linewidth agrees with the gas damping predicted for what it is marked as. Switch the feedback off first for the linewidths to mean anything">Check modes</button>
+        <button type="button" class="sm" id="b_sfit" hidden title="Measure the spheroid's aspect ratio and size from its translational linewidths: with the particle held, the ratio across / along the held axis depends on the aspect ratio alone">Fit shape…</button>
         <span class="tiny" id="mcheck_st"></span></div>
     </section>
     <section id="cal_card">
@@ -581,6 +584,12 @@
         suggests the likely kind of motion for each labelled peak, from the particle, its linewidth and how its frequency has moved with
         the pressure, and compares each linewidth with the gas damping predicted for what it is marked as: one mode far off suggests a
         wrong assignment; all of them off by the same factor suggests the pressure, the size or the density.</li>
+      <li><b>A nominal sphere's real shape.</b> Spheres are often slightly spheroidal, differently for each particle. Choose
+        <b>spheroid</b> as the shape (start from equal sizes), label the translational modes along the held axis and across it, mark them
+        under <b>Motion</b>, switch their feedback off, and press <b>Fit shape…</b>: Lilac fits each mode's linewidth chunk after chunk and
+        turns the ratio across / along into the aspect ratio (it does not depend on the pressure, size or density), then the size from the
+        linewidth along. A prolate and an oblate particle can give the same ratio, so both are offered; <b>Use</b> sets one. About two
+        minutes at around 1 mbar gives the aspect ratio to about 1 %.</li>
       <li><b>Taking the gauge away</b> (unplugged so that it does not charge the particle, switched off, or its cable out): leave <b>live from the gauge</b> ticked. After 5 s without a reading its last reading is held and used everywhere, the pressure pill turns orange, and the Pressure box opens for typing: update it by hand as the pressure changes. Gain follows pressure carries on from the held or typed value. When the gauge answers again it takes over by itself. The gain never jumps: it moves at most 10 % per second towards the new value, whether the pressure was typed or the gauge came back.</li>
     </ul>
     <h3>5. During a run</h3>
@@ -596,6 +605,22 @@
     </ul>
   </div>
 </main>
+<div id="sf_modal" hidden role="dialog" aria-modal="true" aria-labelledby="sf_title">
+  <div class="gz">
+    <div class="gz_head"><h2 id="sf_title">Fit shape (spheroid)</h2><button type="button" class="sm" id="sf_close">Close</button></div>
+    <div>With the particle held (linear polarisation, or another field), its translational damping across the held axis over the damping
+      along it depends only on the spheroid's aspect ratio: not on the pressure, the size or the density. Lilac fits a Lorentzian to the
+      mode along the held axis and to those across it, chunk after chunk, and turns the ratio of the mean linewidths into the aspect ratio;
+      the linewidth along then gives the size (that part does follow the pressure and the density).</div>
+    <div class="gz_warn">Feedback off on these modes, the pressure steady (best 0.1 to 10 mbar), and the modes labelled and marked under each
+      channel's <b>Motion</b>. A prolate and an oblate spheroid can give the same ratio: both are shown.</div>
+    <div class="gz_foot"><label>Measure for <select id="sf_secs"><option value="30">30 s</option><option value="60" selected>1 min</option><option value="120">2 min</option><option value="300">5 min</option><option value="600">10 min</option></select></label>
+      <button type="button" class="primary" id="sf_go">Start</button><button type="button" class="sm" id="sf_stop" hidden>Stop</button><span id="sf_step" class="tiny"></span></div>
+    <div class="gz_bar"><div id="sf_fill"></div></div>
+    <div id="sf_err" class="badc"></div>
+    <div id="sf_out" class="small"></div>
+  </div>
+</div>
 <div id="mc_modal" hidden role="dialog" aria-modal="true" aria-labelledby="mc_title">
   <div class="gz">
     <div class="gz_head"><h2 id="mc_title">Check modes</h2><span><button type="button" class="sm" id="mc_again">Check again</button> <button type="button" class="sm" id="mc_close">Close</button></span></div>
@@ -928,6 +953,44 @@ function derivedText(dv) {
 }
 const escA = (t) => esc(t).replace(/"/g, "&quot;");
 const MODE_NAME = (t, ax) => t === "translational" ? `translation${ax ? " " + ax : ""}` : t === "librational" ? "libration" : "rotation";
+$("b_sfit").onclick = () => { $("sf_modal").hidden = false; $("sf_err").textContent = ""; sfShow(S && S.shape_job, true); };
+$("sf_close").onclick = () => { $("sf_modal").hidden = true; };
+$("sf_modal").addEventListener("click", (ev) => { if (ev.target === $("sf_modal")) $("sf_modal").hidden = true; });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") $("sf_modal").hidden = true; });
+$("sf_go").onclick = async () => {
+  $("sf_err").textContent = ""; $("sf_out").innerHTML = "";
+  try { await api("/api/shape/fit", { seconds: +$("sf_secs").value }); await load(false); } catch (e) { $("sf_err").textContent = e.message; }
+};
+$("sf_stop").onclick = () => api("/api/shape/cancel", {}).catch(() => {});
+let sfShown = null;
+function sfShow(j, force) {
+  if (!j || $("sf_modal").hidden || j.started === undefined) return;
+  $("sf_go").disabled = !!j.running; $("sf_stop").hidden = !j.running;
+  $("sf_fill").style.width = (100 * (j.running ? j.i / Math.max(1, j.n) : 1)).toFixed(0) + "%";
+  $("sf_step").textContent = j.running ? `${j.text} (resolution ${(+j.resolution_hz || 0).toPrecision(2)} Hz)` : j.error ? "" : j.text || "";
+  if (j.running) return;
+  if (j.error && j.error !== "stopped") $("sf_err").textContent = j.error;
+  const r = j.result; if (!r || (sfShown === j.started && !force)) return;
+  sfShown = j.started;
+  const hz = (x) => (+x).toPrecision(4) + " Hz";
+  const modes = r.modes.map((m) => `<tr><td>${esc(m.label)} (${m.axis}${m.axis === r.held ? ", held" : ""})</td><td>${(m.f / 1e3).toFixed(2)} kHz</td>` +
+    `<td>${hz(m.linewidth_hz)} ± ${(+m.err_hz).toPrecision(2)}</td><td>${m.n}</td><td>${hz(m.predicted_hz)}</td></tr>`).join("");
+  const sol = ["prolate", "oblate"].filter((s) => r[s]).map((s) => {
+    const q = r[s];
+    return `<tr><td>${s}</td><td>${q.aspect.toFixed(3)} <span class="tiny">(${q.aspect_lo.toFixed(3)} to ${q.aspect_hi.toFixed(3)})</span></td>` +
+      `<td>${Math.round(q.diameter_nm)} nm</td><td>${Math.round(q.length_nm)} nm</td>` +
+      `<td><button type="button" class="sm" data-sfuse="${s}">Use</button></td></tr>`;
+  }).join("");
+  $("sf_out").innerHTML = `<table><tr><th>Mode</th><th>at</th><th>linewidth (mean of fits)</th><th>fits</th><th>predicted now</th></tr>${modes}</table>` +
+    `<p>Ratio across / along: <b>${r.ratio.toFixed(4)} ± ${r.ratio_err.toFixed(4)}</b> at ${(+r.pressure_mbar).toPrecision(3)} mbar (${r.pressure_source}).</p>` +
+    (sol ? `<table><tr><th></th><th>aspect ratio (length / diameter)</th><th>equatorial diameter</th><th>length</th><th></th></tr>${sol}</table>` : "<p>No spheroid gives this ratio.</p>") +
+    (r.notes.length ? `<ul>${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : "");
+  for (const b of $("sf_out").querySelectorAll("[data-sfuse]")) b.onclick = async () => {
+    const q = r[b.dataset.sfuse];
+    await act("/api/state", { particle: { shape: "spheroid", diameter_nm: +q.diameter_nm.toFixed(1), length_nm: +q.length_nm.toFixed(1) } });
+    $("sf_step").textContent = `Set: ${b.dataset.sfuse}, ${Math.round(q.diameter_nm)} × ${Math.round(q.length_nm)} nm.`;
+  };
+}
 $("mc_close").onclick = () => { $("mc_modal").hidden = true; };
 $("mc_again").onclick = () => $("b_mcheck").click();
 $("mc_modal").addEventListener("click", (ev) => { if (ev.target === $("mc_modal")) $("mc_modal").hidden = true; });
@@ -1037,6 +1100,8 @@ function status(d) {
   $("g_status").classList.toggle("warn", away);
   if (psrc === "gauge" && dv.pressure_mbar != null) $("press").value = +dv.pressure_mbar.toPrecision(3);
   particleFields(d);
+  $("b_sfit").hidden = !(d.particle && d.particle.shape === "spheroid");
+  sfShow(d.shape_job);
   $("derived").textContent = dv.error ? dv.error : derivedText(dv);
   { const kc = +$("cal_k").value, dc = (dv.channels || {})[String(kc)] || {};
     $("cal_mass").textContent = !dv.mass_kg ? "" : dc.type === "librational" && dc.m ? `a libration: moment of inertia ${dc.m.toExponential(3)} kg m², gas ${d.gas.temperature_K} K (from Particle and gas)` :
@@ -1065,7 +1130,7 @@ async function poll() {                      // other windows' changes: offer Sy
     // them), shown at once unless being edited here; the page's own settings wait for Sync
     if (S) boardFields(d, S, false);
     if (S && d.channels) for (let k = 0; k < NCH; k++) if (d.channels[String(k)]) boardRow(k, S.channels[String(k)], d.channels[String(k)]);
-    for (const key of ["output", "log", "channels", "calibration", "ignore", "gas", "derived", "gauge", "pressure", "gauge_job", "inputs", "particle", "ui", "tone", "save", "save_status", "rdss", "shares", "access", "record", "software"])
+    for (const key of ["output", "log", "channels", "calibration", "ignore", "gas", "derived", "gauge", "pressure", "gauge_job", "shape_job", "inputs", "particle", "ui", "tone", "save", "save_status", "rdss", "shares", "access", "record", "software"])
       if (key in d) S[key] = d[key];
     if (S) { const sv = S.save || {}, sp = sv.root && drvList.length ? drvSplit(sv.root) : null;
       if (sp && document.activeElement !== $("sw_drive") && document.activeElement !== $("sw_bsub") && drvRoot() !== sv.root) { $("sw_drive").value = sp.drive; $("sw_bsub").value = sp.sub; }

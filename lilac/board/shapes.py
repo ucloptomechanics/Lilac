@@ -340,7 +340,7 @@ def drag_tensors(p: dict):
 # ---------------------------------------------------------------- in the trap
 def anisotropic(p: dict) -> bool:
     e = extents(p)
-    return max(e) / min(e) > 1.02
+    return max(e) / min(e) > 1.001
 
 
 def orientation(p: dict):
@@ -529,3 +529,68 @@ def check(pred: dict, items):
                              f"{pr:.2f} predicted for this shape" + ("" if abs(math.log(mr / pr)) < math.log(1.12) else
                                                                    " — the shape, or which axis is which, may be off"))
     return dict(rows=rows, notes=notes)
+
+
+# ---------------------------------------------------------------- a spheroid's aspect ratio from its damping
+def _aligned_axes(p):
+    """The lab axis the particle is held along, and the two across it (None if it is not held)."""
+    pol = p.get("polarisation", "x")
+    if pol in ("x", "y"):
+        a = pol
+    elif pol.startswith("field_"):
+        a = pol[-1]
+    else:
+        return None, []
+    return a, [b for b in "xyz" if b != a]
+
+
+def damping_ratio(p: dict) -> float:
+    """Translational damping across the held axis over along it (the average across: the particle turns
+    freely about the held axis). Independent of the pressure, gas, density and size."""
+    a, across = _aligned_axes(p)
+    if a is None:
+        raise ValueError("the particle must be held (linear polarisation, or another field) for its shape to show")
+    md = Model(p).modes(dict(pressure_mbar=1.0, temperature_K=295.0))["translational"]
+    return sum(md[b]["gamma"] for b in across) / len(across) / md[a]["gamma"]
+
+
+_RATIO_GRID = {}
+
+
+def _grid(pol):
+    key = pol if pol in ("x", "y") else "field"
+    if key not in _RATIO_GRID:
+        ars = [0.3 + 0.025 * i for i in range(29)] + [1.0] + [1.0 + 0.025 * i for i in range(1, 41)] + [2.0 + 0.1 * i for i in range(1, 21)]
+        pts = []
+        for ar in ars:
+            q = normalise(dict(shape="spheroid", diameter_nm=100.0, length_nm=100.0 * ar, polarisation=pol))
+            pts.append((ar, damping_ratio(q)))
+        _RATIO_GRID[key] = pts
+    return _RATIO_GRID[key]
+
+
+def aspect_from_ratio(ratio: float, pol: str = "x"):
+    """The aspect ratios (length / equatorial diameter) of an aligned spheroid whose damping ratio is
+    `ratio`: dict(prolate=..., oblate=...), each None when outside 0.3 to 4."""
+    pts = _grid(pol)
+    out = {}
+    for name, seg in (("oblate", [q for q in pts if q[0] <= 1.0]), ("prolate", [q for q in pts if q[0] >= 1.0])):
+        seg = sorted(seg, key=lambda q: q[1])                  # the ratio rises away from 1 on both sides
+        if ratio <= seg[0][1]:
+            out[name] = 1.0 if ratio >= 1.0 - 1e-9 or abs(ratio - seg[0][1]) < 1e-9 else None
+            continue
+        out[name] = None
+        for (a0, r0), (a1, r1) in zip(seg, seg[1:]):
+            if r0 <= ratio <= r1:
+                out[name] = a0 + (a1 - a0) * (ratio - r0) / (r1 - r0) if r1 > r0 else a0
+                break
+    return out
+
+
+def spheroid_size(aspect: float, gamma_along: float, gas: dict, particle: dict):
+    """The equatorial diameter (nm) that gives the measured damping (rad/s) along the held axis, for the
+    aspect ratio, material and alignment set; gamma scales as 1/size at a fixed aspect ratio."""
+    q = normalise(dict(particle, shape="spheroid", diameter_nm=100.0, length_nm=100.0 * aspect))
+    a, _ = _aligned_axes(q)
+    g = Model(q).modes(gas)["translational"][a]["gamma"]
+    return 100.0 * g / gamma_along

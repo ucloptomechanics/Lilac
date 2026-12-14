@@ -99,6 +99,37 @@ def fit_peak(f, p, f0, half, full=False):
 
 
 # ---------------------------------------------------------------- the floor, and other modes nearby
+def fit_peaks(f, p, centers, half):
+    """Several damped-oscillator lineshapes on one flat floor, fitted together over the span of the
+    centres +- half (neighbouring modes then do not bias each other's width). Returns
+    [(f0 Hz, linewidth Hz, area)] in the order of `centers`."""
+    cs = [float(c) for c in centers]
+    m = (f > min(cs) - half) & (f < max(cs) + half)
+    ff, pp = f[m] / 1e3, p[m] / p[m].max()
+    floor0 = float(np.percentile(pp, 10))
+    p0, lo, hi = [], [], []
+    for c in cs:
+        j = int(np.argmin(np.abs(ff - c / 1e3)))
+        w = max(1, int(round(0.2 * half / 1e3 / max(ff[1] - ff[0], 1e-9))))
+        jj = j - w + int(np.argmax(pp[max(0, j - w):j + w + 1]))
+        p0 += [max(pp[jj] - floor0, 1e-6), ff[jj], 1.0]
+        lo += [0, ff[jj] - half / 2e3, 1e-3]; hi += [np.inf, ff[jj] + half / 2e3, 2 * half / 1e3]
+    p0.append(floor0); lo.append(0); hi.append(np.inf)
+
+    def model(x, *q):
+        y = np.full_like(x, q[-1])
+        for i in range(len(cs)):
+            h, fc, g = q[3 * i:3 * i + 3]
+            y = y + h * (g * fc) ** 2 / ((fc * fc - x * x) ** 2 + (g * x) ** 2)
+        return y
+    q = _fit(model, ff, pp, p0, np.array(lo), np.array(hi))
+    out = []
+    for i in range(len(cs)):
+        h, fc, g = q[3 * i:3 * i + 3]
+        out.append((fc * 1e3, g * 1e3, 0.5 * math.pi * h * p[m].max() * g * 1e3))
+    return out
+
+
 def _smooth(p, h=2):
     k = np.ones(2 * h + 1) / (2 * h + 1)
     return np.convolve(p, k, mode="same")

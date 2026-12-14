@@ -68,6 +68,15 @@ the converters and actuators, which the calibration measures with the test tone.
 * Demo: `POST /api/demo {"mode": 0, "f": 121000}` moves a simulated mode, to try tracking
   and follow without hardware.
 
+## 1.2.0: a spheroid's shape from its spectrum (14 December 2026)
+
+- **Fit shape** (Particle and gas, for a spheroid): measures the translational linewidths along and
+  across the held axis and gives the aspect ratio (prolate and oblate) and the size; Use sets them.
+  Neighbouring modes are fitted together. Nominal spheres are usually slightly spheroidal: this
+  finds out which way, particle by particle (#11).
+- A nearly spherical particle now counts as anisotropic (libration allowed) above 0.1 % rather
+  than 2 %.
+
 ## 1.1.0: particle shapes and materials, and what each peak is (14 December 2026)
 
 - **Shapes**: dumbbell, triangular trimer, rod, prolate and oblate spheroid, cuboid and four- or
@@ -738,6 +747,18 @@ Shut down. Element ids and API calls are unchanged.
   match the shape's, and every mode off by the same factor (then the pressure,
   temperature, size or density is the likelier error). Sweeps and recordings
   save the particle and each channel's kind of motion.
+* **Fit shape** (spheroid only): with the particle held (linear polarisation or
+  another field) and the feedback off, the translational modes along the held
+  axis and across it are captured in chunks; neighbouring modes on one input are
+  fitted together (several Lorentzians on one floor, `calibrate.fit_peaks`) so
+  they do not bias each other. The ratio of the mean linewidths across / along
+  depends on the aspect ratio alone (`shapes.aspect_from_ratio`), and the linewidth
+  along then gives the size (`shapes.spheroid_size`, which does follow the
+  pressure, gas temperature and density). Prolate and oblate solutions are both
+  given, with the range from the ratio's standard error; Use writes one into the
+  particle. On the demo (simulated spheroids, two minutes each at 1 mbar) it
+  recovered aspect ratios of 1.000, 1.070 and 0.900 as 1.009, 1.071 and 0.903,
+  the ratio to about ±0.8 %.
 * **Spectrum:** log or linear axes with manual or automatic ranges, V/√Hz by
   default (or LSB/√Hz), labelled and tracked peaks, peak finding by prominence over
   the local floor (adjustable threshold), and ignored peaks and ranges (kept on the

@@ -121,4 +121,22 @@ lone = S.check(sph, [dict(k=0, label="a", type="librational", width_hz=10.0)])
 assert "does not librate" in lone["rows"][0]["note"]
 fb = S.check(sph, [dict(k=0, label="x", type="translational", axis="x", width_hz=50.0, feedback=True)])
 assert fb["rows"][0]["ratio"] is None and "feedback" in fb["rows"][0]["note"]
+# 8. a spheroid's aspect ratio back from its damping ratio, and its size from the damping along the held axis
+for ar in (0.6, 0.85, 0.97, 1.03, 1.15, 1.6, 2.5):
+    for pol in ("x", "field_z"):
+        q = S.normalise(dict(shape="spheroid", diameter_nm=150, length_nm=150 * ar, polarisation=pol, material="silica (fused)"))
+        r = S.damping_ratio(q); sol = S.aspect_from_ratio(r, pol)
+        side = "prolate" if ar > 1 else "oblate"
+        assert sol[side] is not None and close(sol[side], ar, 0.004), (ar, pol, r, sol)
+        other = sol["oblate" if side == "prolate" else "prolate"]
+        assert other is None or (other - 1) * (ar - 1) < 0                 # the mirror solution, on the other side
+        a = "x" if pol == "x" else "z"
+        g = S.Model(q).modes(gas)["translational"][a]["gamma"]
+        assert close(S.spheroid_size(sol[side], g, gas, q), 150, 0.01)
+assert S.aspect_from_ratio(1.0)["prolate"] == 1.0 and S.aspect_from_ratio(0.97)["prolate"] in (None, 1.0)
+assert S.Model(dict(shape="spheroid", diameter_nm=143, length_nm=144)).modes(gas)["librational"]   # nearly spherical still librates
+try:
+    S.damping_ratio(S.normalise(dict(shape="spheroid", polarisation="circular"))); raise SystemExit("circular accepted")
+except ValueError:
+    pass
 print("all shape checks passed")

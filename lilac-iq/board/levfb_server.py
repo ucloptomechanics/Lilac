@@ -129,6 +129,7 @@ class Controller:
         self.state = default_state(getattr(board, "NCH", 5))
         self.rev = 0                                    # bumped on every change (for Sync)
         self.gauge_job = dict(running=False)                # the gauge search (Find gauge)
+        self.shape_job = dict(running=False)                # Fit shape (a spheroid's aspect ratio from its damping)
         self.gauge = dict(mbar=None, t=0.0, error=None)  # the live reading (not saved: spares the SD card)
         self._fpga = dict(ok=True, id=None, t=0.0)
         self._load()
@@ -516,6 +517,7 @@ class Controller:
         st["gauge"] = dict(self.gauge, age=(time.time() - self.gauge["t"]) if self.gauge["t"] else None)
         st["pressure"] = dict(self.pressure_info(), gauge=self.gauge_desc())
         st["gauge_job"] = {k: v for k, v in self.gauge_job.items() if k != "cancel"}
+        st["shape_job"] = {k: v for k, v in self.shape_job.items() if k != "cancel"}
         try:
             gas_now = dict(st["gas"], pressure_mbar=self.pressure_now())
             mdl = particle_model(st["particle"])
@@ -2199,6 +2201,142 @@ class Controller:
             out["peak"] = shapes.suggest(md, float(pk.get("f") or 0) or None, pk.get("width_hz"), None, False, trans_f)
         return out
 
+    def shape_fit(self, p):
+        """Fit shape: with the feedback off, capture the held axis's translational mode and the modes across it
+        for p['seconds'], fit a Lorentzian to each mode in every chunk, and turn the ratio of the mean linewidths
+        into the spheroid's aspect ratio (prolate and oblate), and the linewidth along into its size."""
+        st = self.state
+        if self.shape_job.get("running"):
+            raise ValueError("a shape fit is running")
+        part = shapes.normalise(st["particle"])
+        if part["shape"] != "spheroid":
+            raise ValueError("Fit shape is for a spheroid: choose spheroid as the shape first")
+        held, across = shapes._aligned_axes(part)
+        if held is None:
+            raise ValueError("the particle must be held (optical, linear; or by another field) for its shape to show in its damping")
+        modes = {}
+        for kk, c in st["channels"].items():
+            if not (c.get("configured") and c.get("f0")):
+                continue
+            t, ax = mode_of(c, int(kk))
+            if t == "translational" and ax in "xyz" and ax not in modes:
+                modes[ax] = (int(kk), c)
+        if held not in modes or not any(b in modes for b in across):
+            raise ValueError(f"label the translational mode along {held} (the held axis) and at least one across it "
+                             f"({' or '.join(across)}), and mark them under each channel's Motion")
+        on = bool(st["output"].get("on"))
+        busy = [modes[a][1].get("label") or a for a in modes if on and modes[a][1].get("enabled")]
+        if busy:
+            raise ValueError(f"switch the feedback off on {', '.join(busy)} first: the fit needs the gas damping alone")
+        if self._sweep_running() or self._recording():
+            raise ValueError("a sweep or a recording is running: let it finish first")
+        seconds = min(600.0, max(10.0, float(p.get("seconds", 60))))
+        use = {a: modes[a] for a in [held] + [b for b in across if b in modes]}
+        job = dict(running=True, cancel=False, i=0, n=1, text="starting", started=time.time(), held=held, seconds=seconds,
+                   result=None, error=None)
+        self.shape_job = job
+        threading.Thread(target=self._shape_fit_run, args=(job, part, held, use, seconds), daemon=True).start()
+        return {k: v for k, v in job.items() if k != "cancel"}
+
+    def _shape_fit_run(self, job, part, held, use, seconds):
+        import numpy as np
+        import calibrate
+        try:
+            gas0 = dict(self.state["gas"], pressure_mbar=self.pressure_now()); src0 = self.pressure_info()["source"]
+            pred = particle_model(part).modes(gas0)["translational"]
+            by_src = {}
+            for a, (k, c) in use.items():
+                by_src.setdefault(int(c.get("input", 1)) - 1, []).append(a)
+            # resolution well below the narrowest expected linewidth; chunks of several such segments
+            lw_min = min(pred[a]["gamma"] / 2 / math.pi for a in use)
+            fs = 125e6 / 62
+            nper = 1 << max(14, min(21, math.ceil(math.log2(20 * fs / max(lw_min, 1.0)))))
+            chunk = max(0.5, 6 * nper / fs)
+            n = max(1, int(round(seconds / chunk / len(by_src))))
+            job.update(n=n * len(by_src), resolution_hz=fs / nper, chunk_s=chunk)
+            fits = {a: [] for a in use}
+            freq = {a: float(c["f0"]) for a, (k, c) in use.items()}
+            i = 0
+            for rep in range(n):
+                for src, axes in by_src.items():
+                    if job["cancel"]:
+                        raise RuntimeError("stopped")
+                    job.update(i=i, text=f"chunk {rep + 1} of {n} on IN{src + 1}: " + ", ".join(
+                        f"{a} {np.mean(fits[a]):.4g} Hz" if fits[a] else a for a in axes))
+                    x, fs = self._capture(chunk, src)
+                    f, pxx = calibrate.psd(x, fs, nper)
+                    # modes within 40 linewidths of each other on this input are fitted together
+                    groups = []
+                    for a in sorted(axes, key=lambda b: freq[b]):
+                        g0 = pred[a]["gamma"] / 2 / math.pi
+                        if groups and freq[a] - freq[groups[-1][-1]] < 40 * g0:
+                            groups[-1].append(a)
+                        else:
+                            groups.append([a])
+                    for grp in groups:
+                        g0 = max(pred[a]["gamma"] for a in grp) / 2 / math.pi
+                        half = max(min(12 * g0 + 5 * fs / nper, 0.3 * min(freq[a] for a in grp)), 4 * fs / nper)
+                        try:
+                            got = calibrate.fit_peaks(f, pxx, [freq[a] for a in grp], half)
+                        except Exception:
+                            continue
+                        for a, (fc, g, _) in zip(grp, got):
+                            ga = pred[a]["gamma"] / 2 / math.pi
+                            if 0.2 * ga < g < 5 * ga and abs(fc - freq[a]) < half:
+                                fits[a].append(g); freq[a] = 0.8 * freq[a] + 0.2 * fc     # follow a slow drift
+                    i += 1
+            gas1 = dict(self.state["gas"], pressure_mbar=self.pressure_now())
+            res = dict(modes=[], pressure_mbar=gas0["pressure_mbar"], pressure_end=gas1["pressure_mbar"],
+                       pressure_source=src0, notes=[], held=held, resolution_hz=fs / nper)
+            stat = {}
+            for a, gs in fits.items():
+                if len(gs) < 3:
+                    raise RuntimeError(f"the {a} mode could not be fitted often enough ({len(gs)} of {n} chunks): "
+                                       "check that it is labelled on its peak and that the feedback is off")
+                arr = np.asarray(gs); m, e = float(arr.mean()), float(arr.std(ddof=1) / math.sqrt(len(arr)))
+                stat[a] = (m, e)
+                res["modes"].append(dict(axis=a, k=use[a][0], label=use[a][1].get("label") or a, f=freq[a], linewidth_hz=m,
+                                         err_hz=e, n=len(arr), predicted_hz=pred[a]["gamma"] / 2 / math.pi))
+            acr = [b for b in stat if b != held]
+            num = sum(stat[b][0] for b in acr) / len(acr); num_e = math.sqrt(sum(stat[b][1] ** 2 for b in acr)) / len(acr)
+            den, den_e = stat[held]
+            r = num / den; r_e = r * math.hypot(num_e / num, den_e / den)
+            res.update(ratio=r, ratio_err=r_e)
+            pol = part.get("polarisation", "x")
+            sol = shapes.aspect_from_ratio(r, pol)
+            lo, hi = shapes.aspect_from_ratio(max(1.0, r - r_e), pol), shapes.aspect_from_ratio(r + r_e, pol)
+            for side in ("prolate", "oblate"):
+                ar = sol[side]
+                if ar is None:
+                    res[side] = None
+                    continue
+                band = sorted(x for x in (lo[side], hi[side], ar) if x is not None)
+                d = shapes.spheroid_size(ar, 2 * math.pi * den, gas0, part)
+                res[side] = dict(aspect=ar, aspect_lo=band[0], aspect_hi=band[-1], diameter_nm=d, length_nm=d * ar)
+            if r < 1 - 2 * r_e:
+                res["notes"].append(f"the modes across the held axis are narrower than the one along it (ratio {r:.3f}): "
+                                    "no aligned spheroid does that; check which mode is which, and the alignment")
+            if r_e > 0.01:
+                res["notes"].append(f"the ratio is only known to ±{r_e:.3f}: measure for longer for a tighter aspect ratio")
+            if abs(gas1["pressure_mbar"] / gas0["pressure_mbar"] - 1) > 0.05:
+                res["notes"].append(f"the pressure moved during the fit ({gas0['pressure_mbar']:.3g} to {gas1['pressure_mbar']:.3g} mbar): "
+                                    "the ratio holds, the size is less certain")
+            if gas0["pressure_mbar"] > 20 or gas0["pressure_mbar"] < 0.05:
+                res["notes"].append("best between about 0.1 and 10 mbar: above, the gas is no longer free-molecular; "
+                                    "below, the lines are narrow and other damping and drifts matter more")
+            if src0 != "gauge":
+                res["notes"].append(f"the pressure is {src0}, not read from the gauge: the size follows it directly")
+            job.update(result=res, text="done")
+            self.say("Fit shape: ratio %.4f ± %.4f; " % (r, r_e) + ", ".join(
+                f"{s} {res[s]['aspect']:.3f}" for s in ("prolate", "oblate") if res.get(s)))
+        except Exception as e:
+            job.update(error=str(e), text="stopped" if str(e) == "stopped" else "failed")
+            if str(e) != "stopped":
+                self.say(f"Fit shape: {e}")
+        finally:
+            job.update(running=False, i=job.get("n", 1))
+            self.rev += 1
+
     def _pf_tick(self):
         g = self.state["gas"]
         gg = self.gauge
@@ -2753,6 +2891,10 @@ def make_handler(ctl):
                     return self._send(200, ctl.gauge_detect(p))
                 elif u.path == "/api/gauge/cancel":
                     ctl.gauge_job["cancel"] = True
+                elif u.path == "/api/shape/fit":
+                    return self._send(200, dict(ok=True, job=ctl.shape_fit(p)))
+                elif u.path == "/api/shape/cancel":
+                    ctl.shape_job["cancel"] = True
                 elif u.path == "/api/modes/check":
                     return self._send(200, dict(ctl.modes_check(p), ok=True))
                 elif u.path == "/api/gauge/check":
@@ -2772,6 +2914,14 @@ def make_handler(ctl):
                     if "noise" in p:                        # the detectors' noise (LSB), e.g. to see squashing
                         ctl.sim.noise = (float(p["noise"]),) * 2
                         ctl.say(f"demo: detector noise {float(p['noise']):g} LSB")
+                        return self._send(200, {"ok": True})
+                    if "true_particle" in p:                    # what the simulated particle really is: its modes' damping
+                        md = shapes.Model(dict(ctl.state["particle"], **p["true_particle"])).modes(
+                            dict(ctl.state["gas"], pressure_mbar=ctl.pressure_now()))["translational"]
+                        for m in ctl.sim.modes:
+                            if m["name"] in md:
+                                m["gamma"] = md[m["name"]]["gamma"]
+                        ctl.say("demo: simulated linewidths " + ", ".join(f"{m['name']} {m['gamma'] / 2 / math.pi:.1f} Hz" for m in ctl.sim.modes))
                         return self._send(200, {"ok": True})
                     if "gauge_adapter" in p:                    # a different adapter takes this pretend port
                         ctl._demo_adapter = dict(getattr(ctl, "_demo_adapter", {}), **{str(p["gauge_adapter"]): f"{time.time():.0f}"})
