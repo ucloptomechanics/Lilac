@@ -941,6 +941,10 @@ class Fake:
         buf = b""
         while self.alive:
             r, _, _ = select.select([self.master], [], [], 0.2)
+            if getattr(self, "unplugged", False):               # demo and tests: the gauge is taken away
+                if r:
+                    os.read(self.master, 4096)
+                continue
             self.tick()
             if not r:
                 continue

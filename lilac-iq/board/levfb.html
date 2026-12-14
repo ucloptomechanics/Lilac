@@ -268,7 +268,7 @@
       </div>
     </section>
     <section id="store_card">
-      <div class="hrow"><h2>Saving on the board</h2><span class="info"><button type="button" class="ibtn" aria-label="About saving on the board" aria-expanded="false">i</button><span class="itext" hidden>The board writes sweeps and recordings itself, to a <b>drive</b> on it (a USB stick or disk: <b>Mount</b> it here, <b>Eject</b> before pulling it out) or to a <b>network share</b> (the RDSS, UCL's research data storage, or any SMB share; several at once; the board's SD card is never used). The page need not stay open.<br><br><b>Network shares</b>: the share's user name and password sign the board in. With <b>save</b> ticked, the connection is kept on the board encrypted with the page password and made again at the first login after a restart; otherwise, or with no page password set, the password stays in the board's memory only and is lost when it restarts. It reaches the board over https.<br><br><b>Save sweeps there</b>: each sweep as its own folder (date_measurement): raw traces, logs, .npz with the lab's keys, .json, .csv, and .png, .pdf if the board has matplotlib.<br><br><b>Record</b>: raw data of the plot's signals (one or two of IN1, IN2, OUT1, OUT2, taken together) at the plot's sample rate, as int16 .bin files of up to a second each (4 per LSB; listed in streaming_parameter.log with their rate, range and maxADC: value × range / maxADC = volts), with pressure.log and a .json of the settings. Each file is continuous; between files there is a short gap. About 4 MB per second per signal at 2 MS/s: if the drive is slower, the gaps grow.</span></span></div>
+      <div class="hrow"><h2>Saving on the board</h2><span class="info"><button type="button" class="ibtn" aria-label="About saving on the board" aria-expanded="false">i</button><span class="itext" hidden>The board writes sweeps and recordings itself, to a <b>drive</b> on it (a USB stick or disk: <b>Mount</b> it here, <b>Eject</b> before pulling it out) or to a <b>network share</b> (the RDSS, UCL's research data storage, or any SMB share; several at once; the board's SD card is never used). The page need not stay open.<br><br><b>Network shares</b>: the share's user name and password sign the board in. With <b>save</b> ticked, the connection is kept on the board encrypted with the page password and made again at the first login after a restart; otherwise, or with no page password set, the password stays in the board's memory only and is lost when it restarts. It reaches the board over https.<br><br><b>Save sweeps there</b>: each sweep as its own folder (date_measurement): raw traces, logs, .npz with the lab's keys, .json, .csv, and .png, .pdf if the board has matplotlib.<br><br><b>Record</b>: raw data of the plot's signals (one or two of IN1, IN2, OUT1, OUT2, taken together) at the plot's sample rate, as int16 .bin files of up to a second each (4 per LSB; listed in streaming_parameter.log with their rate, range and maxADC: value × range / maxADC = volts), with pressure.log and a .json of the settings. Each file is continuous; between files there is a short gap. About 4 MB per second per signal at 2 MS/s: if the drive is slower, the gaps grow. <code>pressure.log</code> has a line per file: time, 0, 0, the pressure in mbar, and its source (<i>gauge</i>: a live reading; <i>held</i>: the gauge's last reading, kept while the gauge is away; <i>typed</i>).</span></span></div>
       <div class="fields">
         <label class="wide" title="A USB stick or disk in the board's USB port (Mount it here), or the RDSS once connected (below)">Drive<span class="row"><select id="sw_drive" style="flex:1; min-width:0"></select> <button id="b_drv" type="button" class="xs">Mount</button> <button id="b_drvr" type="button" class="xs" title="Look for drives again">↻</button></span></label>
         <label class="wide" title="A folder on that drive; each sweep or recording gets its own folder inside it (date_measurement). Made if it is not there.">Folder on it<span class="row"><input id="sw_bsub" type="text" value="levfb" style="flex:1; min-width:0"> <button id="b_browse" type="button" class="xs" title="Choose a folder on the drive">Browse</button></span></label>
@@ -326,7 +326,7 @@
       </details>
     </section>
     <section id="soft_card">
-      <div class="hrow"><h2>Software</h2><span class="info"><button type="button" class="ibtn" aria-label="About updates" aria-expanded="false">i</button><span class="itext" hidden>Updates come as release packages from <b>GitHub releases</b> of a public repository (owner/repository; no password or token) or from a <b>folder</b> on a drive or the RDSS that holds them (tools/make_release.py builds and publishes both).<br><br>Before installing, the board checks the package's checksum and every file's, that it is for this program, and that it has a bitstream for this board's model (or needs the same FPGA image as now). The outputs must be off, and no sweep or recording running.<br><br>The current version is kept (the last two), the settings and the board's certificate are left as they are, and the board restarts (about a minute). If the new version does not start three times, or its FPGA does not answer, the board goes back to the kept version by itself; <b>Roll back</b> does the same by hand.</span></span></div>
+      <div class="hrow"><h2>Software</h2><span class="info"><button type="button" class="ibtn" aria-label="About updates" aria-expanded="false">i</button><span class="itext" hidden>Updates come as release packages from <b>GitHub releases</b> of a public repository (owner/repository; no password or token) or from a <b>folder</b> on a drive or the RDSS that holds them (tools/make_release.py builds and publishes both).<br><br>Before installing, the board checks the package's checksum and every file's, that it is for this program, and that it has a bitstream for this board's model (or needs the same FPGA image as now). The outputs must be off, and no sweep or recording running.<br><br>The current version is kept (the last two), the settings and the board's certificate are left as they are, and the board restarts (about a minute). If the new version does not start three times, or its FPGA does not answer, the board goes back to the kept version by itself; <b>Roll back</b> does the same by hand. <b>FPGA</b>: <i>keep the installed one</i> installs the software only (possible whenever the new version fits the installed bitstream); choose another bitstream from the list to install it with the software in one step, or alone.</span></span></div>
       <span class="small" id="up_ver"></span>
       <div class="fields">
         <label title="Where updates come from">From<select id="up_kind"><option value="github">GitHub releases</option><option value="folder">a folder (drive or RDSS)</option></select></label>
@@ -417,7 +417,7 @@
         <label class="wide">Material<select id="material" data-p><option>silica (Stöber)</option><option>silica (fused)</option><option>silicon</option></select></label>
         <label>Pressure (mbar)<input id="press" type="number" step="0.1" data-g></label>
         <label>Gas temp. (K)<input id="gas_t" type="number" step="1" data-g></label>
-        <label class="check wide" title="Read the pressure from a vacuum gauge or its controller, through a USB serial adapter on the board. Lilac only reads: it never changes a gauge's settings or switches one on or off"><input id="g_live" type="checkbox" data-g> live from the gauge</label>
+        <label class="check wide" title="Read the pressure from a vacuum gauge or its controller, through a USB serial adapter on the board. Lilac only reads: it never changes a gauge's settings or switches one on or off. If the gauge stops answering (unplugged, off), its last reading is held and the Pressure box opens for updating by hand; the gauge takes over again when it answers"><input id="g_live" type="checkbox" data-g> live from the gauge</label>
         <label class="wide" title="The gauge or controller, and how it is spoken to. Find gauge searches for it">Gauge<select id="g_driver" data-g><option value="hornet">InstruTech Hornet (RS485)</option><option value="pfeiffer_tpg">Pfeiffer TPG 26x / 300 / 36x</option><option value="tpg_listen">Pfeiffer TPG, listening only</option><option value="pfeiffer_pv">Pfeiffer Vacuum protocol (RS485)</option><option value="edwards_tic">Edwards TIC</option><option value="edwards_adc">Edwards ADC (enhanced)</option><option value="edwards_agc">Edwards AGC (RS232)</option></select></label>
         <label class="wide" style="justify-content:flex-end"><button type="button" id="b_gfind" title="List the serial adapters, check one, and search for a gauge controller (read-only)">Find gauge…</button></label>
         <label title="Which gauge of a controller with several (1 to 6)">Gauge no.<input id="g_chan" type="number" min="1" max="6" step="1" data-g></label>
@@ -514,7 +514,7 @@
     <h3>Choosing the low-pass</h3>
     <table class="small"><tr><th>Order menu</th><th>Rejection at 35 and 110 kHz*</th><th>Use it when</th></tr>
       <tr><td>1 stage</td><td>25 / 16 dB</td><td>One mode, no close neighbours; the shortest envelope delay.</td></tr>
-      <tr><td>2 stages</td><td>34 / 28 dB</td><td>The default: as levfb's 4th-order band-pass.</td></tr>
+      <tr><td>2 stages</td><td>34 / 28 dB</td><td>The default: as Lilac's 4th-order band-pass.</td></tr>
       <tr><td>Bessel</td><td>37 / 31 dB</td><td>Sharper, with the most even delay across the band (the phase stays close to set for a drifting mode).</td></tr>
       <tr><td>Butterworth</td><td>41 / 35 dB</td><td>The sharpest: neighbours closer than about 3 bandwidths.</td></tr></table>
     <p class="small">* An 8 kHz band at 80 kHz. A notch adds 30 dB or more at its own frequency.</p>
@@ -525,7 +525,7 @@
       <li><b>Gain.</b> More gain cools more until the feedback noise or the loop's delay limits it. Raise it in steps and watch the temperature; the limit (V) clips the output and makes harmonics.</li>
       <li><b>Follow.</b> Retunes a channel when its mode drifts by more than the threshold (a fraction of the bandwidth), at most once in 2 s and never more than one bandwidth from where you set it.</li>
       <li><b>Delay.</b> ADC to output: 83 clocks (664 ns), fixed and included in the calibration. It costs 2 pi f tau of phase away from f0: about 2 degrees for a mode 10 kHz off centre.</li>
-      <li><b>Spectrum.</b> Average sets the time constant (shorter: faster updates), Resolution the bin width (coarser: faster). Up to three cursors: click to place, drag to move, double-click to remove.</li>
+      <li><b>Spectrum.</b> Averages sets how many spectra are averaged and Time per spectrum how long each records (fewer and shorter: faster updates), Sample rate the span, Resolution the bin width (coarser: faster). Up to three cursors: click to place, drag to move, double-click to remove.</li>
     </ul>
   </div>
 </main>
@@ -536,19 +536,21 @@
     <ol>
       <li>Connect the detector to IN1 (and a second detector to IN2 if you have one) and set the <b>jumpers</b> here as they are on the board.</li>
       <li>Connect OUT1 and OUT2 to the actuators: electrodes (linear feedback on a charged particle) and/or a driver's amplitude input
-        (parametric feedback), or choose <b>IQ drive</b> to run an AOM. Keep the outputs off for now.</li>
+        (parametric feedback), or choose <b>IQ drive</b> to run an AOM. Keep the outputs off for now.
+        If a driver's input takes only part of ±1 V (e.g. 0 to 1 V), set <b>OUT1 / OUT2 lowest and highest</b> under Outputs: the FPGA holds each output inside that range whatever the feedback asks for.</li>
       <li>Enter the particle (diameter, material) and the gas (pressure, temperature) under <b>Particle and gas</b>: the mass and the gas
         damping follow from them. To read the pressure from a gauge, plug a USB serial adapter into the board (RS232 or RS485, as the controller needs), press
         <b>Find gauge…</b>, tick the port and the kinds of controller you have (Pfeiffer TPG, Edwards TIC, ADC or AGC, InstruTech Hornet,
         Pfeiffer DigiLine), and <b>Use</b> the one found; then tick <b>live from the gauge</b>. Lilac only reads: it never switches a gauge
         or changes its settings. A Hornet must be set to the ASCII protocol (SETUP COMMS → FORMAT) and replies in its own units
-        (choose them under Gauge units). Gauges with only a 0 to 10 V signal are not read yet: type the pressure in.</li>
+        (choose them under Gauge units). Gauges with only a 0 to 10 V signal are not read yet: type the pressure in.
+        The pill in the top bar always shows the pressure in use and where it is from: <b>gauge</b>, <b>typed</b>, or, in orange, <b>held</b>.</li>
     </ol>
     <h3>2. Find the modes</h3>
     <ul>
       <li>With a particle trapped, press <b>Start</b>. Show <b>Spectrum</b> of <b>IN1</b> (or IN2). The motional modes are the broad peaks (their width is the gas damping shown under Particle and gas).</li>
       <li><b>Averages</b> sets how many spectra are averaged, <b>Time per spectrum</b> how long each one records: short times update fast, long ones are smoother. The readout at the right of the toolbar gives the frame rate and its limit; hover over it to see where each frame's time goes.</li>
-      <li><b>Sample rate</b> sets the span: 2.0 MS/s (to 1 MHz) as before, up to 15.6 MS/s (to 7.8 MHz) for high modes, or down to 7.6 kS/s (to 3 kHz) for finer bins on low ones. From 488 kS/s down an anti-alias filter removes everything above the span, so the top fifth of Nyquist is not shown; the faster rates are unfiltered, so a strong signal above the span folds back into it. A labelled mode above the span is named in an orange note, with where it folds to, and its temperature pauses. Resolution gives the bin width at the rate chosen, and Time per spectrum is lengthened when one segment needs longer. Stages inside a channel come from the stream, at 1.95 MS/s at most.</li>
+      <li><b>Sample rate</b> sets the span: 2.0 MS/s (to 1 MHz) by default, up to 15.6 MS/s (to 7.8 MHz) for high modes, or down to 7.6 kS/s (to 3 kHz) for finer bins on low ones. From 488 kS/s down an anti-alias filter removes everything above the span, so the top fifth of Nyquist is not shown; the faster rates are unfiltered, so a strong signal above the span folds back into it. A labelled mode above the span is named in an orange note, with where it folds to, and its temperature pauses. Resolution gives the bin width at the rate chosen, and Time per spectrum is lengthened when one segment needs longer. Stages inside a channel come from the stream, at 1.95 MS/s at most.</li>
       <li>Press <b>Find peaks</b> in the Peaks panel under the plot. The list stays as it is until you press it again (tick <b>live</b> to refresh it every 2 s). Narrow lines that are not the particle (pick-up, electronics): <b>ignore</b>, or ignore a whole range under Axes.</li>
       <li>In each mode's row of the list, press the label it should take (<b>x</b>, <b>y</b>, <b>z</b>…): its frequency goes into that channel's row. Give the rows meaningful labels; the labels mark the peaks on the spectrum and are tracked as they move.</li>
       <li><b>Cursors</b>: click the spectrum to place up to three; their frequencies and levels, and their differences from A, are in the Cursors table.</li>
@@ -569,6 +571,7 @@
       <li><b>Squashing.</b> The detector on the channel's own input is <b>in loop</b>: with enough gain the feedback writes the detector's noise onto the particle, and the spectrum beside the peak dips <i>below</i> the open-loop floor. The peak then looks smaller than the motion is, so the in-loop peak alone is not the temperature. With a thermal calibration (it stores the open-loop floor and peak), the T column and tiles show <b>≈ T</b>: the closed-loop model fitted to the spectrum gives the damping the feedback adds and from it the motion itself, the detector noise fed back included (hover for the fitted damping, what the gain predicts, and the in-loop reading). It assumes the detector noise is white near the mode, does not itself push the particle, and has not changed since the calibration: recalibrate after changing the laser power or alignment. Where it cannot be fitted, <b>⚠ squashed</b> shows once the floor beside the peak is under half the stored floor. Lower the gain until the dip goes, or measure on a second detector on the other input (<b>out of loop</b>; a sweep's <b>Measure on</b> menu does this, with a thermal calibration of the mode on that input for temperatures). The thermal step reports how far the peak stands above the floor, and from it the best extra damping and the lowest temperature the detection allows (about 2 T<sub>gas</sub> / R for a peak R times the floor in amplitude); beyond that, more gain squashes.</li>
       <li>For a mode without linear actuation, use parametric feedback: a negative value cools; it needs the drive's amplitude input. Its phase does not depend on the linear phase.</li>
       <li>Lower the pressure gradually: the gas damping falls, the modes narrow, and the feedback takes over. The best gain falls too, as the square root of the pressure: with the gauge live, tick <b>Gain follows pressure (√p)</b> under a channel's More, after setting the best gain (a gain sweep is the quickest way), and the gain then follows the pressure from there, within the min and max you set (the minimum keeps feedback on in high vacuum, where heating that does not come from gas remains). A gain you type later becomes the new reference.</li>
+      <li><b>Taking the gauge away</b> (unplugged so that it does not charge the particle, switched off, or its cable out): leave <b>live from the gauge</b> ticked. After 5 s without a reading its last reading is held and used everywhere, the pressure pill turns orange, and the Pressure box opens for typing: update it by hand as the pressure changes. Gain follows pressure carries on from the held or typed value. When the gauge answers again it takes over by itself. The gain never jumps: it moves at most 10 % per second towards the new value, whether the pressure was typed or the gauge came back.</li>
     </ul>
     <h3>5. During a run</h3>
     <ul>
@@ -576,6 +579,9 @@
       <li>The <b>Signal</b> menu shows any stage on the plot, as a spectrum or a <b>time trace</b>: the outputs, the mixer sums S1 and S2, and inside each channel its input, linear and parametric outputs and filtered envelope (I, Q). (In the demo, only the inputs.)</li>
       <li><b>Follow</b> retunes a channel when its mode drifts by more than the threshold (a fraction of the bandwidth); a threshold below about 0.05 makes it chase noise.</li>
       <li>Settings are kept on the board: reopening the page (or Sync, after changes in another window) shows them. After a reboot the settings return with the outputs off.</li>
+      <li><b>Saving.</b> A sweep can write its raw traces and results to a folder on this computer (Sweep, More) or, with <b>Saving on the board</b>, to a USB drive or a network share without the page open; <b>Record</b> there takes the raw data of the plotted signals. Every sweep point and every recorded file carries the pressure and its source (gauge, held or typed); the spectrum's <b>Save data</b> carries them on its first row.</li>
+      <li><b>Quiet</b> pauses the page's captures (they add a little noise to the inputs and outputs); the feedback runs on. <b>Appearance</b> holds the colours and the plot text and line sizes, for legible screenshots.</li>
+      <li><b>Software</b> (left column) installs a newer version from the public repository or a folder: the software alone, or with another FPGA bitstream chosen in its menu. <b>Access</b> holds the page password and the API keys for programs.</li>
       <li>Use <b>Shut down</b> before removing power.</li>
     </ul>
   </div>
@@ -707,7 +713,7 @@ $("ch").innerHTML = Array.from({ length: NCH }, (_, k) => `<tr class="main" data
   <label>Linear → S1, S2 <input data-f="l1" class="t" type="number" step="0.1"><input data-f="l2" class="t" type="number" step="0.1"></label>
   <label>Param. → S1, S2 <input data-f="p1" class="t" type="number" step="0.1"><input data-f="p2" class="t" type="number" step="0.1"></label>
   <label>Follow threshold <input data-f="frac" class="t" type="number" step="0.05" min="0"></label>
-  <label class="check" title="Scale the linear gain as the square root of the pressure (the optimum against fed-back detector noise goes so), from the gain you set at the pressure then; needs the live gauge"><input data-f="pf" type="checkbox"> Gain follows pressure (√p)</label>
+  <label class="check" title="Scale the linear gain as the square root of the pressure (the optimum against fed-back detector noise goes so), from the gain you set at the pressure then. Needs live from the gauge ticked; while the gauge is away it follows the held or typed pressure. The gain moves at most 10 % per second"><input data-f="pf" type="checkbox"> Gain follows pressure (√p)</label>
   <label title="The gain never goes below this many times the reference (keeps some feedback in high vacuum, where other heating remains)">min × <input data-f="pfmin" class="t" type="number" step="0.01" min="0" style="width:64px"></label>
   <label title="The gain never goes above this many times the reference">max × <input data-f="pfmax" class="t" type="number" step="0.1" min="0" style="width:64px"></label>
   <span class="small" data-f="pfst"></span>
@@ -900,13 +906,21 @@ function status(d) {
   $("p_out").textContent = d.output.on ? "outputs on" : "outputs off";
   $("p_out").className = "pill " + (d.output.on ? "ok" : "warn");
   const pp = d.derived && d.derived.pressure_mbar;
-  $("p_press").textContent = pp != null ? `${(+pp).toExponential(1)} mbar · ${d.gas.live ? "gauge" : "typed"}` : "";
+  const pr = d.pressure || {}, psrc = pr.source || (d.gas.live ? "gauge" : "typed"), away = !!d.gas.live && psrc !== "gauge" && !!d.gas.hold;
+  const hhmm = (t) => (t ? new Date(t * 1000).toTimeString().slice(0, 5) : "");
+  $("p_press").textContent = pp != null ? `${(+pp).toExponential(1)} mbar · ${away ? (psrc === "held" ? "held: gauge away" : "typed: gauge away") : psrc}` : "";
+  $("p_press").className = "pill mono" + (away ? " warn" : "");
+  $("p_press").title = away ? `The gauge stopped answering at ${hhmm(d.gas.hold.t)}. ${psrc === "held" ? "Its last reading is in use" : "The typed pressure is in use"}: type the pressure under Particle and gas to update it by hand. The gauge takes over again when it answers.` : "The pressure in use, and where it is from";
   const dv = d.derived || {}, gg = d.gauge || {};
   gzShow(d.gauge_job);
-  $("press").disabled = !!d.gas.live;
-  $("g_status").textContent = !d.gas.live ? "" : gg.error ? `gauge: ${gg.error}` :
+  $("press").disabled = psrc === "gauge";                  // typed by hand whenever the gauge is not the source
+  $("g_status").textContent = !d.gas.live ? "" : away ?
+    `Gauge away since ${hhmm(d.gas.hold.t)}${gg.error ? ` (${gg.error})` : ""}. ` + (psrc === "held" ? `Holding its last reading, ${(+d.gas.hold.mbar).toExponential(2)} mbar: type the pressure above to update it by hand.` :
+      `Using the typed pressure${d.gas.hold.typed_t ? ` (typed ${hhmm(d.gas.hold.typed_t)})` : ""}: keep it up to date by hand.`) + " The gauge takes over when it answers again." :
+    gg.error && psrc !== "gauge" ? `gauge: ${gg.error}` :
     gg.mbar != null ? `gauge: ${gg.mbar.toExponential(2)} mbar (${gg.age < 2 ? "now" : gg.age.toFixed(0) + " s ago"})` : "gauge: waiting…";
-  if (d.gas.live && dv.pressure_mbar != null) $("press").value = +dv.pressure_mbar.toPrecision(3);
+  $("g_status").classList.toggle("warn", away);
+  if (psrc === "gauge" && dv.pressure_mbar != null) $("press").value = +dv.pressure_mbar.toPrecision(3);
   $("derived").textContent = dv.error ? dv.error :
     `mass ${dv.mass_kg.toExponential(3)} kg; at ${dv.pressure_mbar.toPrecision(3)} mbar the gas damping is ` +
     `${(dv.gas_damping / 2 / Math.PI).toPrecision(3)} Hz (linewidth)`;
@@ -935,7 +949,7 @@ async function poll() {                      // other windows' changes: offer Sy
     // them), shown at once unless being edited here; the page's own settings wait for Sync
     if (S) boardFields(d, S, false);
     if (S && d.channels) for (let k = 0; k < NCH; k++) if (d.channels[String(k)]) boardRow(k, S.channels[String(k)], d.channels[String(k)]);
-    for (const key of ["output", "log", "channels", "calibration", "ignore", "gas", "derived", "gauge", "gauge_job", "inputs", "particle", "ui", "tone", "save", "save_status", "rdss", "shares", "access", "record", "software"])
+    for (const key of ["output", "log", "channels", "calibration", "ignore", "gas", "derived", "gauge", "pressure", "gauge_job", "inputs", "particle", "ui", "tone", "save", "save_status", "rdss", "shares", "access", "record", "software"])
       if (key in d) S[key] = d[key];
     if (S) { const sv = S.save || {}, sp = sv.root && drvList.length ? drvSplit(sv.root) : null;
       if (sp && document.activeElement !== $("sw_drive") && document.activeElement !== $("sw_bsub") && drvRoot() !== sv.root) { $("sw_drive").value = sp.drive; $("sw_bsub").value = sp.sub; }
@@ -2265,14 +2279,14 @@ const PAGE_NAME = "lilacIQ";                // saved files start with it
 $("swb_csv").onclick = () => {
   const ents = swBigEntries().filter((e) => swChecked.has(e.hid || "live"));
   if (!ents.length) return;
-  const rows = [["sweep", "kind", "channel", "label", "time", "pressure_mbar", "point", "setting", "phase_deg", "gain_VV", "gain_factor", "T_K", "area_LSB2", "f_peak_Hz", "measured_on", "squashed_x", "corrected", "T_inloop_K", "extra_damping_fit", "extra_damping_from_gain", "T_std", "area_std", "averages", "window_area_V2", "saturated", "reference", "pass", "plan"]];
+  const rows = [["sweep", "kind", "channel", "label", "time", "pressure_mbar", "point", "setting", "phase_deg", "gain_VV", "gain_factor", "T_K", "area_LSB2", "f_peak_Hz", "measured_on", "squashed_x", "corrected", "T_inloop_K", "extra_damping_fit", "extra_damping_from_gain", "T_std", "area_std", "averages", "window_area_V2", "saturated", "reference", "pass", "plan", "pressure_source"]];
   for (const e of ents) {
     const when = new Date(e.t * 1000).toISOString(), add = (q, what) => rows.push([e.hid || "live", e.kind, e.k, e.label, when, e.mbar ?? "", what,
       e.kind === "gain" ? "gain" : "phase", e.kind === "phase" ? swX(q) : (e.phase_deg ?? ""),
       e.kind === "gain" ? gainToVV(swX(q), e.input || 1) : (e.gain_at !== undefined ? gainToVV(e.gain_at, e.input || 1) : ""),
       e.kind === "gain" ? swX(q) / swBefore(e) : "", q.T ?? "", q.area, q.f, `IN${e.meas || e.input || 1}${!e.meas || e.meas === e.input ? " (in loop)" : ""}`, q.squashed ?? "",
       q.corrected ? 1 : q.unsure ? "unsure: " + q.unsure : 0, q.T_inloop ?? "", q.extra_fit ?? "", q.extra_gain ?? "",
-      q.T_std ?? "", q.area_std ?? "", q.n ?? 1, q.window ?? "", q.saturated ? 1 : 0, e.ref_mode || "current", e.pass_ ?? 0, e.gid || ""]);
+      q.T_std ?? "", q.area_std ?? "", q.n ?? 1, q.window ?? "", q.saturated ? 1 : 0, e.ref_mode || "current", e.pass_ ?? 0, e.gid || "", q.mbar_source ?? e.mbar_source ?? ""]);
     if (e.ref) add({ ...e.ref, x: e.ref_mode === "off" && e.kind === "gain" ? 0 : swBefore(e) }, e.ref_mode === "off" ? "reference (feedback off)" : "reference");
     for (const q of e.points || []) add(q, "step");
   }
@@ -2301,8 +2315,10 @@ $("b_sdata").onclick = () => {
   const head = ["f_Hz", `${label} (${unit})`], hasRef = ref && ref.y.length === avg.length && ref.df === df, two = avg2 && avg2.length === avg.length, u2 = two ? toUnitOf(lastUnit2) : 1;
   if (hasRef) head.push(`reference (${unit})`);
   if (two) head.push(`${srcName($("src2").value, 1)} (${unit})`);
-  const rows = [head];
-  for (let i = 1; i < avg.length; i++) { const r = [i * df, Math.sqrt(avg[i]) * u]; if (hasRef) r.push(Math.sqrt(ref.y[i]) * ref.tu); if (two) r.push(Math.sqrt(avg2[i]) * u2); rows.push(r); }
+  head.push("pressure_mbar", "pressure_source", "saved");      // on the first row only: the pressure in use when this was saved
+  const rows = [head], pnow = (S && S.pressure) || {};
+  for (let i = 1; i < avg.length; i++) { const r = [i * df, Math.sqrt(avg[i]) * u]; if (hasRef) r.push(Math.sqrt(ref.y[i]) * ref.tu); if (two) r.push(Math.sqrt(avg2[i]) * u2);
+    if (i === 1) r.push(pnow.mbar ?? "", pnow.source ?? "", new Date().toISOString()); rows.push(r); }
   download(`${PAGE_NAME}_spectrum_${fileSafe(src)}_${stamp()}.csv`, new Blob([csv(rows)], { type: "text/csv" }));
 };
 $("b_splot").onclick = () => {
@@ -2550,15 +2566,17 @@ const TOUR = [
   { h: `Welcome to ${APP_NAME}`,
     b: `<b>L</b>ive <b>I</b>nterface for <b>L</b>evitation and <b>A</b>ctive <b>C</b>ooling. The board runs the feedback in its FPGA; this page shows its settings and changes them, and every page open on the board shows the same.<br><br>This tour points things out in the order you would cool a particle. It changes nothing. Use → and ←, or the buttons; Esc leaves. <b>Tour</b>, top right, starts it again.` },
   { t: () => $("p_mode").parentElement, h: "The board at a glance",
-    b: "The output mode (direct or IQ drive), whether the outputs are on, and the pressure (typed in, or live from the gauge). <b>outputs off</b> in orange means nothing reaches the actuators, whatever the channels do." },
+    b: "The output mode (direct or IQ drive), whether the outputs are on, and the pressure in use with its source: typed, live from the gauge, or (in orange) held from the gauge's last reading while the gauge is away. <b>outputs off</b> in orange means nothing reaches the actuators, whatever the channels do." },
   { t: () => $("b_quiet").parentElement, h: "Quiet, Sync, Shut down",
     b: "<b>Quiet</b> pauses everything this page asks of the board: captures add a little noise, and the feedback runs on without them. <b>Sync</b> takes the page's own settings (plot, fields) from another window. <b>Shut down</b> switches the outputs off and powers the board down cleanly: use it before unplugging." },
+  { t: () => $("appear"), h: "Appearance",
+    b: "The accent and trace colours, and the size of the plots' text and lines (larger for screenshots and talks). Kept in this browser." },
   { t: () => secOf("mode"), h: "Outputs",
     b: "<b>Direct</b>: OUT1 and OUT2 carry the mixer sums S1 and S2, for electrodes or a driver's amplitude input. <b>IQ drive</b>: S1 sets the phase and S2 the amplitude of an AOM drive. The DC levels (or IQ amplitude and phase) set the resting point. <b>Lowest</b> and <b>highest</b> hold each output inside a range, e.g. 0 to 1 V for a driver that takes no negative voltage. Leave <b>outputs on</b> unticked until a channel is calibrated." },
   { t: () => secOf("jp1"), h: "Inputs",
     b: "Set these as the jumpers are on the board: LV ±1 V or HV ±20 V. Gains in V/V and spectra in V/√Hz are worked out with them." },
   { t: () => secOf("shape"), h: "Particle and gas",
-    b: "The diameter and material give the mass; the pressure and gas temperature give the gas damping. The thermal calibration and every temperature rely on them. <b>Find gauge…</b> lists the board's serial adapters, checks one, and searches for a Pfeiffer, Edwards or InstruTech controller (it only reads; use it only with those makes). Then tick <b>live from the gauge</b>." },
+    b: "The diameter and material give the mass; the pressure and gas temperature give the gas damping. The thermal calibration and every temperature rely on them. <b>Find gauge…</b> lists the board's serial adapters, checks one, and searches for a Pfeiffer, Edwards or InstruTech controller (it only reads; use it only with those makes). Then tick <b>live from the gauge</b>. If the gauge is later unplugged or stops answering, its last reading is held and the Pressure box opens: update it by hand until the gauge is back." },
   { t: () => document.querySelector("#tab_control .toolbar"), h: "What the plot measures",
     b: "<b>Start</b>/<b>Stop</b> the live view (it starts by itself). <b>Show</b> a spectrum, a time trace, or both; <b>Signal</b> is an input, an output, or a stage inside a channel, and <b>and</b> overlays a second one. <b>Averages</b>, <b>Time per spectrum</b>, <b>Sample rate</b> (the span) and <b>Resolution</b> set the measurement.<br><br><b>Freeze reference</b> keeps the spectrum as it is now, dashed, until you clear it: freeze one before cooling to see the change." },
   { t: () => $("c").parentElement, h: "The plot",
@@ -2576,7 +2594,7 @@ const TOUR = [
   { t: () => $("sweep_card"), h: "Sweeps",
     b: "Steps the <b>phase</b> or the <b>gain</b> of a running channel and measures the mode at each step. It stops by itself if the mode heats; <b>Apply best</b> sets the coolest value. <b>Enlarge</b> overlays the last sweeps and saves them. <b>More</b>: a reference with the feedback off, averages, all channels in turn, and saving in the lab's layout." },
   { t: () => $("store_card"), h: "Saving on the board",
-    b: "The board writes sweeps and recordings itself, to a USB drive or a network share (the RDSS or any SMB share), so the page need not stay open. <b>Record</b> takes the raw data of the plotted signals." },
+    b: "The board writes sweeps and recordings itself, to a USB drive or a network share (the RDSS or any SMB share), so the page need not stay open. <b>Record</b> takes the raw data of the plotted signals. Each file and each sweep point carries the pressure and whether it was read from the gauge, held or typed." },
   { t: () => secOf("log"), h: "Log",
     b: "What the board did, and any problem, newest at the bottom." },
   { t: () => document.querySelector("nav.tabs"), h: "More to read",
@@ -3171,7 +3189,7 @@ async function saverTick() {
         await saverPut(job, info.name, data);
         job.nraw++;
         job.logs.stream += `${info.name};${info.fs};1;[${info.range_code}];${info.maxadc}\n`;
-        job.logs.pressure += `${logStamp(info.t)},0,0,${info.mbar ?? ""}\n`;
+        job.logs.pressure += `${logStamp(info.t)},0,0,${info.mbar ?? ""},${info.source ?? ""}\n`;
         drained = false;
       }
       if (!drained) {
@@ -3277,7 +3295,7 @@ function swResults(plan, cur) {                 // the plan's sweeps as the lab'
     arrays[pre + "extra_damping_fit"] = npyF(pts.map((q) => q.extra_fit)); arrays[pre + "extra_damping_from_gain"] = npyF(pts.map((q) => q.extra_gain));
     arrays[pre + "peak_area_LSB2"] = npyF(pts.map((q) => q.area)); arrays[pre + "peak_area_std"] = npyF(pts.map((q) => q.area_std));
     arrays[pre + "all_axes_T"] = npyF(pts.flatMap((q) => labs.map((l) => (q.modes && q.modes[l] ? q.modes[l].T : null))), [pts.length, labs.length]);
-    arrays[pre + "pressure_mbar"] = npyF(pts.map((q) => q.mbar)); arrays[pre + "time"] = npyF(pts.map((q) => q.t));
+    arrays[pre + "pressure_mbar"] = npyF(pts.map((q) => q.mbar)); arrays[pre + "pressure_source"] = npyU(pts.map((q) => q.mbar_source || ""), [pts.length]); arrays[pre + "time"] = npyF(pts.map((q) => q.t));
     arrays[pre + "reference_T"] = npyF([ref ? ref.T : null], []);
     const fair = pts.filter((q) => !(q.saturated || q.unsure || (q.squashed && !q.corrected)));
     if (z.best !== null && z.best !== undefined) {
@@ -3288,7 +3306,7 @@ function swResults(plan, cur) {                 // the plan's sweeps as the lab'
     modules[lab] = ["levfb", `channel ${z.k}`];
     const add = (q, what) => rows.push([p, lab, z.k, what, kind === "phase" ? q.x : (q.phase_set ?? ""), kind === "gain" ? vv(q.x, z.input) : vv(q.gain_set, z.input) ?? "",
       refW ? q.window / refW : q.window, q.window, q.window_std ?? "", q.T ?? "", q.T_std ?? "", q.T_inloop ?? "", q.corrected ? 1 : q.unsure ? "unsure: " + q.unsure : 0,
-      q.area, q.area_std ?? "", q.f, q.n ?? 1, q.saturated ? 1 : 0, q.mbar ?? "", (q.files || []).join(" ")]);
+      q.area, q.area_std ?? "", q.f, q.n ?? 1, q.saturated ? 1 : 0, q.mbar ?? "", (q.files || []).join(" "), q.mbar_source ?? ""]);
     if (ref) add({ ...ref, x: ref.x }, ref.mode === "off" ? "reference (feedback off)" : "reference (as it was)");
     for (const q of pts) add(q, "step");
     void fair;
@@ -3303,11 +3321,12 @@ function swResults(plan, cur) {                 // the plan's sweeps as the lab'
       "temperature (K, thermal calibration; in loop corrected for squashing with the closed-loop model) and the peak area above the local floor.",
     units: { phases: "degrees", gains: "V/V (levfb linear gain)", metric: "relative", raw_metric: "V^2", T: "K", peak_area: "LSB^2", pressure: "mbar" },
     settings: plan.settings, all_axes: labs, datafile: `${plan.date}_${plan.measurement}/${plan.stamp}${plan.measurement}.npz`, done: !!plan.done,
-    software: PAGE_NAME,
+    software: PAGE_NAME, gauge: (S.pressure || {}).gauge || null,
+    pressure_source: "per point: gauge (a live reading), held (the gauge's last reading, kept while the gauge is away) or typed; joined with + when a point's captures differ",
   };
   arrays.metadata = npyU([JSON.stringify(meta)], []);
   const head = ["pass", "axis", "channel", "point", "phase_deg", "gain_VV", "metric", "window_area_V2", "window_area_std", "T_K", "T_std", "T_inloop_K", "corrected",
-    "peak_area_LSB2", "peak_area_std", "f_peak_Hz", "averages", "saturated", "pressure_mbar", "files"];
+    "peak_area_LSB2", "peak_area_std", "f_peak_Hz", "averages", "saturated", "pressure_mbar", "files", "pressure_source"];
   return { arrays, meta, csv: csv([head, ...rows]), sweeps };
 }
 function swPlotCanvas(plan, sweeps) {          // one panel per channel, passes overlaid; as the lab's plot

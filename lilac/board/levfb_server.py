@@ -249,12 +249,63 @@ class Controller:
         threading.Thread(target=run, daemon=True).start()
         return dict(started=True)
 
-    def pressure_now(self):
-        """The pressure in use: the gauge's when live and fresh (< 5 s), else the typed one."""
+    GAUGE_STALE_S = 5.0
+
+    def pressure_info(self):
+        """The pressure in use and where it is from: dict(mbar, source, follow, since).
+        source  gauge  the live gauge's reading, less than GAUGE_STALE_S old
+                held   the gauge's last reading, kept since the gauge stopped answering
+                typed  the typed pressure (the gauge not live, never read, or away and the value typed since)
+        follow: whether gain-follows-pressure may use it (a gauge reading, or its stand-in while it is away)."""
         g = self.state["gas"]
-        if g.get("live") and self.gauge["mbar"] is not None and time.time() - self.gauge["t"] < 5:
-            return self.gauge["mbar"]
-        return float(g["pressure_mbar"])
+        typed = float(g["pressure_mbar"])
+        if not g.get("live"):
+            return dict(mbar=typed, source="typed", follow=False, since=None)
+        gg = self.gauge
+        if gg.get("mbar") is not None and time.time() - gg.get("t", 0.0) < self.GAUGE_STALE_S:
+            return dict(mbar=float(gg["mbar"]), source="gauge", follow=True, since=None)
+        h = g.get("hold")
+        if h:
+            return dict(mbar=typed, source="typed" if h.get("typed") else "held", follow=True, since=h.get("t"))
+        if gg.get("mbar") is not None:                      # just lost, or a search has the port
+            return dict(mbar=float(gg["mbar"]), source="held", follow=True, since=gg.get("t"))
+        return dict(mbar=typed, source="typed", follow=False, since=None)
+
+    def pressure_now(self):
+        return self.pressure_info()["mbar"]
+
+    def gauge_desc(self):
+        g = self.state["gas"]
+        return f"{g.get('driver') or 'hornet'} on {g.get('port')}, gauge {g.get('channel', 1)}" if g.get("live") else None
+
+    def _gauge_watch(self):
+        """Once a second. A live gauge that stops answering: its last reading becomes the typed pressure and
+        is held (gas.hold), with a note to update it by hand; typing a pressure then replaces it. The gauge
+        answering again takes over (gain following the pressure ramps to it)."""
+        g, gg = self.state["gas"], self.gauge
+        if not g.get("live"):
+            if g.pop("hold", None) is not None:
+                self.rev += 1
+            return
+        fresh = gg.get("mbar") is not None and time.time() - gg.get("t", 0.0) < self.GAUGE_STALE_S
+        if fresh:
+            h = g.pop("hold", None)
+            if h is not None:
+                self.say(f"the gauge is back: {float(gg['mbar']):.3g} mbar (was using {float(g['pressure_mbar']):.3g} mbar, "
+                         f"{'typed' if h.get('typed') else 'its last reading'})")
+                self.rev += 1
+                with self.lock:
+                    self._save()
+            return
+        if g.get("hold") or gg.get("mbar") is None or getattr(self, "_gauge_pause", False):
+            return
+        with self.lock:
+            g["pressure_mbar"] = float(gg["mbar"])
+            g["hold"] = dict(t=gg.get("t"), mbar=float(gg["mbar"]), typed=False, why=gg.get("error") or "no reading")
+            self._save()
+        self.rev += 1
+        self.say(f"the gauge stopped answering ({g['hold']['why']}): holding its last reading, {float(gg['mbar']):.3g} mbar. "
+                 "Type the pressure under Particle and gas to update it by hand")
 
     # ---- the saved state ------------------------------------------------------
     def _load(self):
@@ -404,6 +455,7 @@ class Controller:
         st["demo"] = self.sim is not None
         st["log"] = self.log[-20:]
         st["gauge"] = dict(self.gauge, age=(time.time() - self.gauge["t"]) if self.gauge["t"] else None)
+        st["pressure"] = dict(self.pressure_info(), gauge=self.gauge_desc())
         st["gauge_job"] = {k: v for k, v in self.gauge_job.items() if k != "cancel"}
         try:
             gas_now = dict(st["gas"], pressure_mbar=self.pressure_now())
@@ -427,8 +479,16 @@ class Controller:
             if "gas" in p:
                 for k, v in p["gas"].items():
                     if k in ("pressure_mbar", "temperature_K"):
+                        if k == "pressure_mbar" and not float(v) > 0:
+                            raise ValueError("the pressure must be above zero")
+                        if k == "pressure_mbar" and st["gas"].get("hold") and float(v) != float(st["gas"][k]):
+                            st["gas"]["hold"].update(typed=True, typed_t=time.time())    # updated by hand while the gauge is away
+                            self.say(f"pressure typed while the gauge is away: {float(v):.3g} mbar")
                         st["gas"][k] = float(v)
                     elif k == "live":
+                        if bool(v) != bool(st["gas"].get("live")):   # a new start: no reading yet, nothing held
+                            self.gauge = dict(mbar=None, t=0.0, error=None)
+                            st["gas"].pop("hold", None)
                         st["gas"][k] = bool(v)
                     elif k == "port":
                         st["gas"][k] = str(v)
@@ -684,7 +744,8 @@ class Controller:
         if "k" in p and step == "thermal":                # keep the calibration with its channel
             rec = dict(out["thermal"], input=int(p.get("source", 0)) + 1)
             try:                                          # for scaling to the gas damping at a later pressure
-                rec["pressure_mbar"] = self.pressure_now()
+                pi = self.pressure_info()
+                rec["pressure_mbar"], rec["pressure_source"] = pi["mbar"], pi["source"]
                 rec["gas_damping"] = gas_damping(self.state["particle"], dict(self.state["gas"], pressure_mbar=rec["pressure_mbar"]))
             except Exception:
                 pass
@@ -980,14 +1041,15 @@ class Controller:
             xs = np.asarray(xs, float)
             one = dict(t=time.time(), saturated=bool(np.mean(np.abs(xs) >= 0.98 * 8192) > 1e-3))
             try:
-                one["mbar"] = float(self.pressure_now())
+                pi = self.pressure_info()
+                one["mbar"], one["mbar_source"] = float(pi["mbar"]), pi["source"]
             except Exception:
-                one["mbar"] = None
+                one["mbar"], one["mbar_source"] = None, None
             if sw.get("raw"):
                 stamp = time.strftime("%Y%m%d_%H%M%S", time.localtime(one["t"]))
                 vr = 20 if lsb_v > 1.5 / 8192 else 1
                 info = dict(fs=float(fs), n=len(xs), vrange=vr, range_code=self.PS_RANGE[vr], maxadc=32768,
-                            t=one["t"], mbar=one["mbar"], hid=sw["hid"], gid=sw.get("gid"),
+                            t=one["t"], mbar=one["mbar"], source=one["mbar_source"], hid=sw["hid"], gid=sw.get("gid"),
                             measurement=sw.get("measurement"))
                 data = np.clip(np.round(xs * 4), -32768, 32767).astype("<i2").tobytes()
                 seq = self._keep_raw(info, data)
@@ -1062,6 +1124,7 @@ class Controller:
         pt["windows"] = [z["window"] for z in caps]
         mb = [z["mbar"] for z in caps if z.get("mbar") is not None]
         pt["mbar"] = float(np.mean(mb)) if mb else None
+        pt["mbar_source"] = "+".join(sorted({z["mbar_source"] for z in caps if z.get("mbar_source")})) or None   # e.g. gauge, or gauge+held
         if any(z["saturated"] for z in caps):
             pt["saturated"] = True
         sq = [z["squashed"] for z in caps if z.get("squashed")]
@@ -1670,9 +1733,10 @@ class Controller:
                                                      sources=tuple(self.FAST[q] for q in (srcs * 2)[:2]), prefetch=False)
                     cols = [fast[:, i].astype(float) * (2 ** shift / hw) for i in range(len(srcs))]
                 try:
-                    mbar = float(self.pressure_now())
+                    pi = self.pressure_info()
+                    mbar, psrc = float(pi["mbar"]), pi["source"]
                 except Exception:
-                    mbar = None
+                    mbar, psrc = None, None
                 stamp = time.strftime("%Y%m%d_%H%M%S", time.localtime(t))
                 seq += 1
                 for q, x in zip(srcs, cols):
@@ -1680,11 +1744,13 @@ class Controller:
                         x = self._decimate(x - float(np.mean(x)), M) + float(np.mean(x))
                     vr = 20 if q.startswith("in") and self.state["inputs"].get(q[-1]) == "HV" else 1
                     name = f"{stamp}{r['measurement']}_{seq:05d}_{q.upper()}.bin"
-                    info = dict(name=name, fs=float(fs), range_code=self.PS_RANGE[vr], maxadc=32768, t=t, mbar=mbar)
+                    info = dict(name=name, fs=float(fs), range_code=self.PS_RANGE[vr], maxadc=32768, t=t, mbar=mbar, source=psrc)
                     self.writer.raw(r["folder"], info, np.clip(np.round(x * 4), -32768, 32767).astype("<i2").tobytes())
                     r["files"] += 1
                 r["done"] += n / fs_hw
-            meta = dict(measurement=r["measurement"], signals=[q.upper() for q in srcs], sample_rate=fs, dec=dec,
+            meta = dict(measurement=r["measurement"], gas=dict(self.state["gas"]), gauge=self.gauge_desc(),
+                        pressure_log="time, 0, 0, pressure (mbar), source (gauge: live reading; held: the gauge's last reading, gauge lost; typed)",
+                        signals=[q.upper() for q in srcs], sample_rate=fs, dec=dec,
                         seconds_asked=r["seconds"], seconds_recorded=round(r["done"], 6), files=r["files"],
                         seconds_per_file=per, inputs=self.state["inputs"], channels=self.state["channels"],
                         output=self.state["output"], software="Lilac (board)",
@@ -1924,9 +1990,10 @@ class Controller:
         e["hid"] = e["hid"] or f"{e['kind']}-{e['k']}-{int(time.time() * 1000)}"
         e["t"] = time.time()
         try:
-            e["mbar"] = float(self.pressure_now())
+            pi = self.pressure_info()
+            e["mbar"], e["mbar_source"] = float(pi["mbar"]), pi["source"]
         except Exception:
-            e["mbar"] = None
+            e["mbar"], e["mbar_source"] = None, None
         e = json.loads(json.dumps(e))
         h[:] = [x for x in h if x.get("hid") != e["hid"]] + [e]
         same = [x for x in h if x["k"] == e["k"] and x["kind"] == e["kind"]]
@@ -1977,6 +2044,7 @@ class Controller:
         while True:
             time.sleep(1.0)
             try:
+                self._gauge_watch()
                 self._pf_tick()
             except Exception as e:                           # never let it die
                 self.say(f"gain following the pressure: {e}")
@@ -1985,8 +2053,9 @@ class Controller:
     def _pf_tick(self):
         g = self.state["gas"]
         gg = self.gauge
-        fresh = bool(g.get("live")) and gg.get("mbar") is not None and not gg.get("error") and time.time() - gg["t"] < 5
-        p = float(gg["mbar"]) if fresh else None
+        pi = self.pressure_info()                           # the gauge, or (while it is away) its last reading or the typed value
+        p = float(pi["mbar"]) if pi["follow"] else None
+        away = {"held": " (the gauge's last reading: it is away)", "typed": " (typed: the gauge is away)"}.get(pi["source"], "")
         changed = False
         for ks, c in self.state["channels"].items():
             k = int(ks)
@@ -1998,7 +2067,7 @@ class Controller:
                 self._pf_status(k, c, "sweep", "paused while a sweep runs on this channel"); continue
             if p is None or not p > 0:
                 why = ("tick 'live from the gauge' under Particle and gas" if not g.get("live") else
-                       f"the gauge reports: {gg.get('error')}" if gg.get("error") else "no fresh gauge reading")
+                       f"the gauge reports: {gg.get('error')}" if gg.get("error") else "no gauge reading yet")
                 self._pf_status(k, c, "hold", f"holding: {why}"); continue
             if not c.get("pf_ref_gain") or not c.get("pf_ref_mbar"):
                 if float(c.get("linear_gain", 0.0)) == 0:
@@ -2018,7 +2087,7 @@ class Controller:
                 new = math.copysign(min(abs(cur) * self.PF_STEP, max(abs(cur) / self.PF_STEP, abs(target))), target)
             cat = "min" if f < lo else "max" if f > hi else "follow"
             self._pf_status(k, c, cat, f"{fc:.3g} times the reference" + (" (at the minimum)" if cat == "min" else
-                                                                           " (at the maximum)" if cat == "max" else ""))
+                                                                           " (at the maximum)" if cat == "max" else "") + away)
             if cur != 0 and abs(new / cur - 1) < 0.002:
                 continue
             with self.lock:
@@ -2552,6 +2621,10 @@ def make_handler(ctl):
                         return self._send(200, {"ok": True})
                     if "gauge_adapter" in p:                    # a different adapter takes this pretend port
                         ctl._demo_adapter = dict(getattr(ctl, "_demo_adapter", {}), **{str(p["gauge_adapter"]): f"{time.time():.0f}"})
+                    if "gauge_unplugged" in p:                  # take the pretend gauge away, or put it back
+                        for fg in getattr(ctl, "_fakes", {}).values():
+                            fg.unplugged = bool(p["gauge_unplugged"])
+                        return self._send(200, {"ok": True})
                     if "mbar" in p:
                         fg = getattr(ctl, "_fakes", {}).get("demo:hornet")
                         if fg is None:

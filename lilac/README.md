@@ -68,6 +68,22 @@ the converters and actuators, which the calibration measures with the test tone.
 * Demo: `POST /api/demo {"mode": 0, "f": 121000}` moves a simulated mode, to try tracking
   and follow without hardware.
 
+## 1.0.5: the pressure's source, and a gauge that goes away (12 December 2026)
+
+- **The source of every pressure is recorded**: gauge, held or typed, in `pressure.log` (a fifth
+  column), the sweep tables and arrays (`pressure_source`), the sweep history, a channel's
+  thermal calibration, and the spectrum's Save data (first row). A recording's `.json` names the
+  gauge. Columns were only added at the end, so readers of the existing ones are unaffected.
+- **A gauge that stops answering no longer falls back silently to the typed value**: its last
+  reading is held and shown in orange, with a note to update it by hand; typing a pressure
+  replaces it; the gauge takes over again when it answers. Made for taking the gauge off at low
+  pressure (it can charge the particle) without changing how anything behaves.
+- **Gain follows pressure** carries on from the held or typed pressure while the gauge is away,
+  and ramps (10 % per second at most) to the gauge's value when it returns.
+- The guide, tour, info texts and tooltips were gone through: the gauge passages, output limits,
+  saving, Appearance and the Software panel's bitstream menu are now covered, and two stale
+  phrases about the spectrum controls corrected. No FPGA change.
+
 ## 1.0.4: the top bar on narrower windows (12 December 2026)
 
 - The accent and trace colours, the plot text size and the line thickness are under **Appearance**
@@ -595,8 +611,10 @@ stay open, and the board's SD card is never used.
 * **Gain follows pressure (sqrt p)**, per channel under More, off by default: with the gauge
   live, the linear gain is scaled as sqrt(p / p_ref) from the gain set at p_ref (the optimum
   against fed-back detector noise scales so), clamped to min..max times the reference
-  (defaults 0.05 and 2), moving at most 10 % per second, saved at most once a minute. It holds
-  on a missing, stale or erroring gauge reading and pauses while a sweep runs on the channel.
+  (defaults 0.05 and 2), moving at most 10 % per second (so the gain ramps, never jumps, when the gauge comes back or a
+  pressure is typed), saved at most once a minute. While the gauge is away it follows the held
+  or typed pressure (see Live pressure); it holds only with live unticked or before the first
+  reading, and pauses while a sweep runs on the channel.
   A gain set by hand (or by Apply best) becomes the new reference at the next fresh reading.
   The demo can set its gauge: `POST /api/demo {"mbar": 0.01}` (with the gauge live, port demo).
 * Table rows now show gains, phases and frequencies the board changes (a sweep, Apply best, the
@@ -711,8 +729,15 @@ Shut down. Element ids and API calls are unchanged.
   | InstruTech Hornet | IGM402, IGM401, CCM501 (Lesker 354, Granville-Phillips 354) | RS485, ASCII protocol, 19200 baud, address 1 |
 
   **Gauge no.** picks one gauge of a controller with several. The reading is taken once a
-  second; the gas damping and the expected linewidths follow it; a stale reading (over
-  5 s) falls back to the typed pressure. Hornet wiring (its 9-pin RS485 COM connector):
+  second; the gas damping and the expected linewidths follow it; when the gauge stops
+  answering for 5 s (unplugged, switched off), its last reading is held: it becomes the
+  typed pressure, the top bar's pressure pill turns orange ("held: gauge away"), the log
+  says so, and the Pressure box opens so that the value can be updated by hand. A value
+  typed then is used (source "typed") until the gauge answers again, when it takes over by
+  itself. Every save records the source next to the pressure: `pressure.log` has a fifth
+  column, the sweep tables and arrays a `pressure_source` (gauge, held or typed; joined
+  with + when a point's captures differ), the spectrum's Save data three columns filled on
+  its first row, and `/api/state` gives `pressure: {mbar, source, since, gauge}`. Hornet wiring (its 9-pin RS485 COM connector):
   pin 6 DATA A (-), pin 9 DATA B (+), pin 4 ground; set FORMAT = ASCII under SETUP COMMS;
   power the gauge through this connector or the analog one, never both.
 * **Find gauge…** lists the board's serial adapters, checks one (it exists, opens, and,

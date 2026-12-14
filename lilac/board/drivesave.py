@@ -579,6 +579,7 @@ def results(plan, cur, channels, inputs, software="levfb"):
         arrays[pre + "peak_area_std"] = _F([q.get("area_std") for q in pts])
         arrays[pre + "all_axes_T"] = _F([modes(q, l, "T") for q in pts for l in labs], (len(pts), len(labs)))
         arrays[pre + "pressure_mbar"] = _F([q.get("mbar") for q in pts])
+        arrays[pre + "pressure_source"] = _U([q.get("mbar_source") or "" for q in pts])
         arrays[pre + "time"] = _F([q.get("t") for q in pts])
         arrays[pre + "reference_T"] = np.array(_f(ref.get("T") if ref else None), dtype="<f8")
         if z.get("best") is not None:
@@ -597,7 +598,7 @@ def results(plan, cur, channels, inputs, software="levfb"):
                          rel(q.get("window")), q.get("window"), q.get("window_std", ""), q.get("T", ""), q.get("T_std", ""),
                          q.get("T_inloop", ""), 1 if q.get("corrected") else (f"unsure: {un}" if un else 0),
                          q.get("area"), q.get("area_std", ""), q.get("f"), q.get("n", 1), 1 if q.get("saturated") else 0,
-                         q.get("mbar", ""), " ".join(q.get("files") or [])])
+                         q.get("mbar", ""), " ".join(q.get("files") or []), q.get("mbar_source") or ""])
         if ref:
             add(ref, "reference (feedback off)" if ref.get("mode") == "off" else "reference (as it was)")
         for q in pts:
@@ -614,11 +615,12 @@ def results(plan, cur, channels, inputs, software="levfb"):
         "frequency +- window, divided by the reference's (with that channel's feedback off when normalised_by_no_fb). levfb also gives the "
         "temperature (K, thermal calibration; in loop corrected for squashing with the closed-loop model) and the peak area above the local floor.",
         units=dict(phases="degrees", gains="V/V (levfb linear gain)", metric="relative", raw_metric="V^2", T="K", peak_area="LSB^2", pressure="mbar"),
+        pressure_source="per point: gauge (a live reading), held (the gauge's last reading, kept while the gauge is away) or typed; joined with + when a point's captures differ",
         settings=st, all_axes=labs, datafile=f"{plan['date']}_{plan['measurement']}/{plan['stamp']}{plan['measurement']}.npz",
         done=bool(plan.get("done")), software=software)
     arrays["metadata"] = np.array(json.dumps(meta, separators=(",", ":"), ensure_ascii=False))
     head = ["pass", "axis", "channel", "point", "phase_deg", "gain_VV", "metric", "window_area_V2", "window_area_std", "T_K", "T_std",
-            "T_inloop_K", "corrected", "peak_area_LSB2", "peak_area_std", "f_peak_Hz", "averages", "saturated", "pressure_mbar", "files"]
+            "T_inloop_K", "corrected", "peak_area_LSB2", "peak_area_std", "f_peak_Hz", "averages", "saturated", "pressure_mbar", "files", "pressure_source"]
     text = "".join(",".join(_cell(v) for v in r) + "\r\n" for r in [head] + rows)
     return arrays, meta, text, sweeps
 
@@ -851,7 +853,7 @@ class DriveWriter:
                   f"{info['name']};{_num(float(info['fs']))};1;[{info['range_code']}];{info['maxadc']}\n")
         mbar = info.get("mbar")
         fs_append(fs_join(folder, "pressure.log"),
-                  f"{time.strftime('%Y-%m-%d_%H-%M-%S', time.localtime(info['t']))},0,0,{'' if mbar is None else _num(float(mbar))}\n")
+                  f"{time.strftime('%Y-%m-%d_%H-%M-%S', time.localtime(info['t']))},0,0,{'' if mbar is None else _num(float(mbar))},{info.get('source') or ''}\n")
         self.status["nraw"] += 1
         self.status["bytes"] += len(data)
 
