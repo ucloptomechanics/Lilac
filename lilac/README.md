@@ -68,6 +68,33 @@ the converters and actuators, which the calibration measures with the test tone.
 * Demo: `POST /api/demo {"mode": 0, "f": 121000}` moves a simulated mode, to try tracking
   and follow without hardware.
 
+## 1.4.0: phones and tablets (15 December 2026)
+
+- Below 1100 px wide (tablets in portrait) the plot and the channel table come first, full width,
+  with the two columns of panels side by side below; below 600 px (phones) everything is in one
+  column (plot, channels, the right column's panels, then the left's), each mode as a card, and
+  the views, Appearance, Tour, Quiet, Sync and Shut down move under a ☰ menu. No sideways
+  scrolling at any width.
+- On touch screens buttons and fields are at least 34 to 40 px tall, text in fields is 16 px (no
+  zooming in on a tap in iOS), and on the plot a pinch zooms the frequency axis, a sideways drag
+  pans it and a double-tap returns it to auto; one finger still scrolls the page.
+- With a mouse, the wheel over the spectrum zooms the frequency axis about the pointer, Shift +
+  wheel zooms the level axis, and a double-click away from a cursor returns both to auto. In a
+  narrow window, where the page scrolls, only a trackpad pinch (Ctrl + wheel) zooms.
+- Checked in Chrome's iPhone 13 and iPad Pro 11 emulation, portrait and landscape; not yet on a
+  real iPhone or iPad in Safari (#2).
+
+## 1.3.0: Operate, Set up and Expert (15 December 2026)
+
+- A switch in the top bar sets how much of the page shows, in this browser only: **Operate** (run a
+  trap that is set up: watch, outputs and each mode's feedback on and off, record; gains, labels
+  and frequencies show read-only; only the labelled modes are listed), **Set up** (label and tune
+  the modes, calibrate, sweep, particle, gas and gauge, saving, updates) and **Expert** (everything,
+  as before). Hiding never changes a setting: the board keeps running it. A section that hides
+  settings says how many, in orange when one is not at its default; a running sweep stays visible.
+- A computer starts in Expert, a phone or tablet in Operate; a phone offers Operate and Set up.
+  The tour skips what the level hides. First step of the phone and tablet layout (#2).
+
 ## 1.2.0: a spheroid's shape from its spectrum (14 December 2026)
 
 - **Fit shape** (Particle and gas, for a spheroid): measures the translational linewidths along and

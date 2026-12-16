@@ -30,7 +30,19 @@
   header .pills { align-items:center; min-width:0; flex:0 1 auto; flex-wrap:nowrap; overflow:hidden; } header .pill { flex:none; }
   #status { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
   @media (max-width: 1040px) { header { flex-wrap:wrap; } header .pills { flex-wrap:wrap; } }
-  details.appear { position:relative; flex:none; } details.appear > summary { cursor:pointer; list-style:none; padding:5px 10px; border:1px solid var(--line); border-radius:6px; color:var(--ink2); white-space:nowrap; user-select:none; }
+  details.appear { position:relative; flex:none; }
+  /* levels: Operate (1), Set up (2), Expert (3). .lv2 shows from Set up, .lv3 in Expert only; .ro1 is read-only in Operate */
+  .lvl { display:flex; flex:none; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .lvl button { border:0; border-radius:0; padding:5px 10px; background:none; color:var(--ink2); white-space:nowrap; }
+  .lvl button + button { border-left:1px solid var(--line); }
+  .lvl button[aria-checked="true"] { background:var(--accent); color:var(--bg, #111); }
+  .lvl button[hidden] { display:none; }
+  html[data-lvl="1"] .lv2:not(.lvforce), html[data-lvl="1"] .lv3:not(.lvforce), html[data-lvl="2"] .lv3:not(.lvforce) { display:none !important; }
+  html[data-lvl="1"] .ro1 { opacity:.75; }
+  html[data-lvl="1"]:not(.has-par) .lvpar { display:none !important; }
+  html[data-lvl="1"] #ch tr.main.noconf { display:none; }       /* Operate: only the labelled modes */
+  .lvmore { font-size:11px; color:var(--mute); background:none; border:1px dashed var(--line); border-radius:10px; padding:1px 8px; margin-left:auto; cursor:pointer; white-space:nowrap; }
+  .lvmore.changed { color:var(--warn); border-color:var(--warn); } details.appear > summary { cursor:pointer; list-style:none; padding:5px 10px; border:1px solid var(--line); border-radius:6px; color:var(--ink2); white-space:nowrap; user-select:none; }
   details.appear > summary::-webkit-details-marker { display:none; } details.appear > summary::after { content:" ▾"; color:var(--mute); }
   details.appear[open] > summary { border-color:var(--accent); color:var(--ink); }
   .appear_box { position:absolute; right:0; top:calc(100% + 6px); z-index:60; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; display:grid; gap:10px; box-shadow:0 8px 24px rgba(0,0,0,.35); white-space:nowrap; }
@@ -202,6 +214,51 @@
   #tour_offer { position:fixed; right:18px; bottom:18px; z-index:999; background:var(--panel, #1B1F25); border:1px solid var(--line); border-radius:10px; padding:12px 14px; box-shadow:0 8px 30px rgba(0,0,0,.4); font-size:13px; display:flex; gap:10px; align-items:center; }
   #tour[hidden], #tour_offer[hidden] { display:none; }
   @media (prefers-reduced-motion: reduce) { #tour_hole { transition:none; } }
+  /* ---- tablets and phones (#2): the plot first, the columns below it; a phone in one column with channel cards */
+  .menubtn { display:none; }
+  #c { touch-action:pan-y; }                    /* one finger scrolls the page up and down; pinch and sideways drags zoom and pan */
+  @media (max-width: 1100px) {
+    html, body { height:auto; } body { min-height:0; }
+    .grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"centre centre" "left right"; }
+    .grid > main.centre { grid-area:centre; } .grid > aside.left { grid-area:left; } .grid > aside.right { grid-area:right; }
+    aside { overflow:visible; } aside .colbtn { display:none; }
+    .grid aside.collapsed { padding:14px; } .grid aside.collapsed > section { display:flex !important; }
+    aside.left { border-right:1px solid var(--line); }
+    figure { flex:none; height:52vh; }
+    .tablewrap { max-height:none; }
+    #ch tr.main > td:last-child { white-space:normal; } #ch .st { white-space:normal; }
+  }
+  @media (max-width: 600px) {
+    .grid { grid-template-columns:minmax(0,1fr); grid-template-areas:"centre" "right" "left"; }
+    aside.left { border-right:none; border-top:1px solid var(--line); } aside.right { border-top:1px solid var(--line); }
+    aside { padding:12px 10px; }
+    header { flex-wrap:wrap; padding:6px 10px; gap:6px 8px; min-height:0; }
+    header .title { order:1; } .lvl { order:2; margin-left:auto !important; } .menubtn { display:inline-flex; order:3; }
+    header .pills { order:4; flex-basis:100%; flex-wrap:wrap; overflow:visible; gap:4px 6px; }
+    header nav.tabs, header #appear, header > .hbtns { display:none !important; }
+    header.menu-open nav.tabs, header.menu-open > .hbtns { display:flex !important; order:5; flex-basis:100%; flex-wrap:wrap; gap:6px; }
+    header.menu-open #appear { display:block !important; order:6; }
+    header.menu-open nav.tabs button { flex:1 1 40%; min-height:40px; border:1px solid var(--line); border-radius:6px; }
+    figure { height:45vh; min-height:220px; padding:6px 6px 2px; }
+    .toolbar { padding:8px; gap:6px 8px; } #sinfo { flex-basis:100%; margin-left:0 !important; }
+    .below { grid-template-columns:minmax(0,1fr); padding:6px 8px 0; }
+    .tablewrap table, .tablewrap tbody { display:block; width:100%; } .tablewrap thead { display:none; }
+    #ch tr.main { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px 10px; padding:10px; border-bottom:1px solid var(--line); }
+    #ch tr.main > td { padding:0; border:0; display:flex; flex-direction:column; gap:2px; min-width:0; }
+    #ch tr.main > td:first-child { grid-column:1 / -1; flex-direction:row; align-items:center; gap:8px; }
+    #ch tr.main > td:last-child { grid-column:1 / -1; flex-direction:row; flex-wrap:wrap; align-items:center; gap:6px; }
+    #ch tr.main > td[data-l]::before { content:attr(data-l); font-size:11px; color:var(--mute); }
+    #ch tr.main input:not([type=checkbox]), #ch tr.main select { width:100%; }
+    #ch tr.more:not([hidden]), #ch tr.more > td { display:block; }
+    #ch tr.more .opts { flex-wrap:wrap; }
+  }
+  @media (pointer: coarse) {
+    button, select, input[type=text], input[type=number], input[type=password] { min-height:40px; font-size:16px; }
+    button.xs, button.sm, .lvmore { min-height:34px; }
+    input[type=checkbox] { width:22px; height:22px; }
+    .ibtn { width:28px; height:28px; }
+    .lvl button { padding:8px 12px; }
+  }
   /* find a gauge */
   #gz_modal { position:fixed; inset:0; z-index:820; background:rgba(8,10,14,.72); display:flex; align-items:center; justify-content:center; padding:2vh 2vw; }
   #gz_modal[hidden] { display:none; }
@@ -228,9 +285,12 @@
 <body>
 <header>
   <span class="title" title="Lilac: Live Interface for Levitation and Active Cooling">Lilac</span>
-  <nav class="tabs" aria-label="Views"><button data-tab="control" title="Control" class="active">Control</button><button data-tab="path" title="Signal path">Signal path</button><button data-tab="filters" title="Filters and tuning">Filters and tuning</button><button data-tab="guide" title="How to cool a particle">How to cool a particle</button></nav>
+  <nav class="tabs" aria-label="Views"><button data-tab="control" title="Control" class="active">Control</button><button data-tab="path" title="Signal path" class="lv2">Signal path</button><button data-tab="filters" title="Filters and tuning" class="lv2">Filters and tuning</button><button data-tab="guide" title="How to cool a particle">How to cool a particle</button></nav>
   <div class="pills"><span class="pill" id="p_mode">direct</span><span class="pill warn" id="p_out">outputs off</span><span class="pill mono" id="p_press"></span><span class="small" id="status"></span></div>
-  <details class="appear" id="appear" style="margin-left:auto">
+  <div class="lvl" id="lvl" role="radiogroup" aria-label="How many settings to show" style="margin-left:auto" title="How much of the page to show (kept in this browser). Operate: run a trap that is set up (watch, feedback on and off, record). Set up: label and tune the modes, calibrate, sweep, the particle and gas. Expert: everything. Hiding a setting never changes it: the board keeps running it">
+    <button type="button" data-lvl="1" role="radio">Operate</button><button type="button" data-lvl="2" role="radio">Set up</button><button type="button" data-lvl="3" role="radio">Expert</button>
+  </div>
+  <details class="appear" id="appear">
     <summary title="Accent and trace colours, plot text size and line thickness (kept in this browser)">Appearance</summary>
     <div class="appear_box">
     <div class="swatches" role="group" aria-label="Accent colour" id="acc_sw"><span>Accent</span></div>
@@ -239,10 +299,11 @@
     <div class="pfctl" role="group" aria-label="Plot line thickness" title="The thickness of the data lines and markers on every plot (the grid stays thin), for legible screenshots. Kept in this browser."><span>Lines</span><button id="lw_dn" type="button" aria-label="Thinner plot lines">−</button><span id="lw_v">100%</span><button id="lw_up" type="button" aria-label="Thicker plot lines">+</button></div>
     </div>
   </details>
-  <div style="display:flex; gap:8px">
+  <button type="button" class="menubtn" id="b_menu" aria-expanded="false" aria-label="Menu: views, appearance, tour, shut down">☰</button>
+  <div class="hbtns" style="display:flex; gap:8px">
     <button id="b_tour" title="A short guided tour of the page (it changes nothing)">Tour</button>
-    <button id="b_quiet" title="Pause everything this page asks of the board (spectrum, refresh): requests and captures add noise to the inputs and outputs. The feedback keeps running in the FPGA.">Quiet</button>
-    <button id="b_sync" title="The board's settings (outputs, channels, gas...) show here as they change. Sync also takes the page's own settings (plot, axes, sweep and calibration fields) from the board: it lights up after a change in another window">Sync</button>
+    <button class="lv2" id="b_quiet" title="Pause everything this page asks of the board (spectrum, refresh): requests and captures add noise to the inputs and outputs. The feedback keeps running in the FPGA.">Quiet</button>
+    <button class="lv2" id="b_sync" title="The board's settings (outputs, channels, gas...) show here as they change. Sync also takes the page's own settings (plot, axes, sweep and calibration fields) from the board: it lights up after a change in another window">Sync</button>
     <button id="b_shutdown" class="danger" title="Switch the outputs off and power the board down cleanly">Shut down</button>
   </div>
 </header>
@@ -252,20 +313,20 @@
     <section>
       <h2>Outputs</h2>
       <div class="fields">
-        <label class="wide">Mode <select id="mode" data-o><option value="direct">direct (OUT1 = S1, OUT2 = S2)</option><option value="iq">IQ drive (phase = S1, amplitude = S2)</option></select></label>
+        <label class="wide ro1">Mode <select id="mode" data-o><option value="direct">direct (OUT1 = S1, OUT2 = S2)</option><option value="iq">IQ drive (phase = S1, amplitude = S2)</option></select></label>
         <label class="check wide"><input id="on" type="checkbox" data-o> outputs on</label>
-        <label>DC OUT1 (V)<input id="dc1" type="number" step="0.01" value="0" data-o></label>
-        <label>DC OUT2 (V)<input id="dc2" type="number" step="0.01" value="0" data-o></label>
-        <label title="The lowest and highest voltage this output may ever take (the outputs span -1 to +1 V): the FPGA holds it there whatever the feedback, the test tone or the DC level ask for, e.g. 0 to 1 V for a driver input that takes no negative voltage. -1 and +1: no limit. In IQ drive they limit the I and Q levels. With the outputs off, both are at 0 V.">OUT1 lowest (V)<input id="l1lo" type="number" step="0.01" min="-1" max="1" value="-1" data-o></label>
-        <label title="The lowest and highest voltage this output may ever take (the outputs span -1 to +1 V): the FPGA holds it there whatever the feedback, the test tone or the DC level ask for, e.g. 0 to 1 V for a driver input that takes no negative voltage. -1 and +1: no limit. In IQ drive they limit the I and Q levels. With the outputs off, both are at 0 V.">OUT1 highest (V)<input id="l1hi" type="number" step="0.01" min="-1" max="1" value="1" data-o></label>
-        <label title="The lowest and highest voltage this output may ever take (the outputs span -1 to +1 V): the FPGA holds it there whatever the feedback, the test tone or the DC level ask for, e.g. 0 to 1 V for a driver input that takes no negative voltage. -1 and +1: no limit. In IQ drive they limit the I and Q levels. With the outputs off, both are at 0 V.">OUT2 lowest (V)<input id="l2lo" type="number" step="0.01" min="-1" max="1" value="-1" data-o></label>
-        <label title="The lowest and highest voltage this output may ever take (the outputs span -1 to +1 V): the FPGA holds it there whatever the feedback, the test tone or the DC level ask for, e.g. 0 to 1 V for a driver input that takes no negative voltage. -1 and +1: no limit. In IQ drive they limit the I and Q levels. With the outputs off, both are at 0 V.">OUT2 highest (V)<input id="l2hi" type="number" step="0.01" min="-1" max="1" value="1" data-o></label>
-        <span class="tiny wide" id="lim_note" hidden></span>
-        <label>IQ amplitude<input id="a0" type="number" step="0.05" value="0.7" data-o></label>
-        <label>IQ phase (rad)<input id="phase0" type="number" step="0.1" value="0" data-o></label>
+        <label class="lv3">DC OUT1 (V)<input id="dc1" type="number" step="0.01" value="0" data-o></label>
+        <label class="lv3">DC OUT2 (V)<input id="dc2" type="number" step="0.01" value="0" data-o></label>
+        <label class="lv2" title="The lowest and highest voltage this output may ever take (the outputs span -1 to +1 V): the FPGA holds it there whatever the feedback, the test tone or the DC level ask for, e.g. 0 to 1 V for a driver input that takes no negative voltage. -1 and +1: no limit. In IQ drive they limit the I and Q levels. With the outputs off, both are at 0 V.">OUT1 lowest (V)<input id="l1lo" type="number" step="0.01" min="-1" max="1" value="-1" data-o></label>
+        <label class="lv2" title="The lowest and highest voltage this output may ever take (the outputs span -1 to +1 V): the FPGA holds it there whatever the feedback, the test tone or the DC level ask for, e.g. 0 to 1 V for a driver input that takes no negative voltage. -1 and +1: no limit. In IQ drive they limit the I and Q levels. With the outputs off, both are at 0 V.">OUT1 highest (V)<input id="l1hi" type="number" step="0.01" min="-1" max="1" value="1" data-o></label>
+        <label class="lv2" title="The lowest and highest voltage this output may ever take (the outputs span -1 to +1 V): the FPGA holds it there whatever the feedback, the test tone or the DC level ask for, e.g. 0 to 1 V for a driver input that takes no negative voltage. -1 and +1: no limit. In IQ drive they limit the I and Q levels. With the outputs off, both are at 0 V.">OUT2 lowest (V)<input id="l2lo" type="number" step="0.01" min="-1" max="1" value="-1" data-o></label>
+        <label class="lv2" title="The lowest and highest voltage this output may ever take (the outputs span -1 to +1 V): the FPGA holds it there whatever the feedback, the test tone or the DC level ask for, e.g. 0 to 1 V for a driver input that takes no negative voltage. -1 and +1: no limit. In IQ drive they limit the I and Q levels. With the outputs off, both are at 0 V.">OUT2 highest (V)<input id="l2hi" type="number" step="0.01" min="-1" max="1" value="1" data-o></label>
+        <span class="tiny wide lv2" id="lim_note" hidden></span>
+        <label class="lv2">IQ amplitude<input id="a0" type="number" step="0.05" value="0.7" data-o></label>
+        <label class="lv2">IQ phase (rad)<input id="phase0" type="number" step="0.1" value="0" data-o></label>
       </div>
     </section>
-    <section>
+    <section class="lv2">
       <div class="hrow"><h2>Inputs</h2><span class="info"><button type="button" class="ibtn" aria-label="About the input jumpers" aria-expanded="false">i</button><span class="itext" hidden>Set these as the jumpers are on the board (LV ±1 V, HV ±20 V). The gains in V/V and the spectrum in V/√Hz are converted with them.</span></span></div>
       <div class="fields">
         <label>IN1 jumper<select id="jp1" data-jp><option value="LV">LV ±1 V</option><option value="HV">HV ±20 V</option></select></label>
@@ -275,17 +336,17 @@
     <section id="store_card">
       <div class="hrow"><h2>Saving on the board</h2><span class="info"><button type="button" class="ibtn" aria-label="About saving on the board" aria-expanded="false">i</button><span class="itext" hidden>The board writes sweeps and recordings itself, to a <b>drive</b> on it (a USB stick or disk: <b>Mount</b> it here, <b>Eject</b> before pulling it out) or to a <b>network share</b> (the RDSS, UCL's research data storage, or any SMB share; several at once; the board's SD card is never used). The page need not stay open.<br><br><b>Network shares</b>: the share's user name and password sign the board in. With <b>save</b> ticked, the connection is kept on the board encrypted with the page password and made again at the first login after a restart; otherwise, or with no page password set, the password stays in the board's memory only and is lost when it restarts. It reaches the board over https.<br><br><b>Save sweeps there</b>: each sweep as its own folder (date_measurement): raw traces, logs, .npz with the lab's keys, .json, .csv, and .png, .pdf if the board has matplotlib.<br><br><b>Record</b>: raw data of the plot's signals (one or two of IN1, IN2, OUT1, OUT2, taken together) at the plot's sample rate, as int16 .bin files of up to a second each (4 per LSB; listed in streaming_parameter.log with their rate, range and maxADC: value × range / maxADC = volts), with pressure.log and a .json of the settings. Each file is continuous; between files there is a short gap. About 4 MB per second per signal at 2 MS/s: if the drive is slower, the gaps grow. <code>pressure.log</code> has a line per file: time, 0, 0, the pressure in mbar, and its source (<i>gauge</i>: a live reading; <i>held</i>: the gauge's last reading, kept while the gauge is away; <i>typed</i>).</span></span></div>
       <div class="fields">
-        <label class="wide" title="A USB stick or disk in the board's USB port (Mount it here), or the RDSS once connected (below)">Drive<span class="row"><select id="sw_drive" style="flex:1; min-width:0"></select> <button id="b_drv" type="button" class="xs">Mount</button> <button id="b_drvr" type="button" class="xs" title="Look for drives again">↻</button></span></label>
-        <label class="wide" title="A folder on that drive; each sweep or recording gets its own folder inside it (date_measurement). Made if it is not there.">Folder on it<span class="row"><input id="sw_bsub" type="text" value="levfb" style="flex:1; min-width:0"> <button id="b_browse" type="button" class="xs" title="Choose a folder on the drive">Browse</button></span></label>
-        <div class="wide" id="drv_browse" hidden style="border:1px solid var(--line); border-radius:6px; padding:6px; max-height:220px; overflow:auto">
+        <label class="wide lv2" title="A USB stick or disk in the board's USB port (Mount it here), or the RDSS once connected (below)">Drive<span class="row"><select id="sw_drive" style="flex:1; min-width:0"></select> <button id="b_drv" type="button" class="xs">Mount</button> <button id="b_drvr" type="button" class="xs" title="Look for drives again">↻</button></span></label>
+        <label class="wide lv2" title="A folder on that drive; each sweep or recording gets its own folder inside it (date_measurement). Made if it is not there.">Folder on it<span class="row"><input id="sw_bsub" type="text" value="levfb" style="flex:1; min-width:0"> <button id="b_browse" type="button" class="xs" title="Choose a folder on the drive">Browse</button></span></label>
+        <div class="wide lv2" id="drv_browse" hidden style="border:1px solid var(--line); border-radius:6px; padding:6px; max-height:220px; overflow:auto">
           <div class="tiny" id="drv_bpath" style="overflow-wrap:anywhere"></div>
           <div id="drv_blist" style="display:flex; flex-direction:column; gap:2px; margin:4px 0"></div>
           <div class="row" style="display:flex; gap:6px"><button id="b_buse" type="button" class="xs">Use this folder</button><button id="b_bclose" type="button" class="xs">Close</button></div>
         </div>
-        <label class="check wide" title="The board writes each sweep there as it runs: raw traces, logs, .npz (the lab's keys), .json, .csv (and .png, .pdf if the board has matplotlib). The page need not stay open."><input id="sw_bsave" type="checkbox"> save sweeps there</label>
+        <label class="check wide lv2" title="The board writes each sweep there as it runs: raw traces, logs, .npz (the lab's keys), .json, .csv (and .png, .pdf if the board has matplotlib). The page need not stay open."><input id="sw_bsave" type="checkbox"> save sweeps there</label>
       </div>
-      <details id="rd_box" class="swmore"><summary>Network shares: the RDSS or any SMB share</summary>
-        <div class="tiny" id="rd_client" hidden style="margin-bottom:6px">The board has no SMB client yet. <button id="b_rdinst" type="button" class="xs">Install it</button> (needs the internet; a minute or two)</div>
+      <details id="rd_box" class="swmore lv2"><summary>Network shares: the RDSS or any SMB share</summary>
+        <div class="tiny lv3" id="rd_client" hidden style="margin-bottom:6px">The board has no SMB client yet. <button id="b_rdinst" type="button" class="xs">Install it</button> (needs the internet; a minute or two)</div>
         <div id="rd_conn" style="display:flex; flex-direction:column; gap:4px; margin-bottom:6px"></div>
         <div id="rd_saved_row" class="row" style="display:flex; gap:6px; align-items:center; margin-bottom:6px"><select id="rd_saved" style="flex:1; min-width:0"></select><button id="b_rdsc" type="button" class="xs">Connect</button><button id="b_rdsf" type="button" class="xs">Forget</button></div>
         <div class="tiny" id="rd_vault" style="margin-bottom:6px"></div>
@@ -302,21 +363,21 @@
         </div>
         <div class="row" style="margin-top:6px"><button id="b_rdc" type="button" class="sm">Connect</button></div>
       </details>
-      <span class="small" id="rd_st" style="overflow-wrap:anywhere"></span>
+      <span class="small lv2" id="rd_st" style="overflow-wrap:anywhere"></span>
       <div class="fields">
         <label title="How long to record">Record (s)<input id="rec_s" type="number" value="10" min="0.1" max="3600" step="any"></label>
         <label title="Names the recording's folder: date_levfbCapture_name">Name<input id="rec_name" type="text" placeholder="the signals"></label>
       </div>
       <div class="row" style="display:flex; gap:6px; align-items:center"><button id="b_rec" type="button" class="sm">Record</button><button id="b_recstop" type="button" class="sm" disabled>Stop</button><span class="tiny" id="rec_what"></span></div>
       <span class="small" id="rec_st" style="overflow-wrap:anywhere"></span>
-      <div class="small" id="sw_bsavest" style="overflow-wrap:anywhere"></div>
+      <div class="small lv2" id="sw_bsavest" style="overflow-wrap:anywhere"></div>
     </section>
     <section id="access_card">
       <div class="hrow"><h2>Access</h2><span class="info"><button type="button" class="ibtn" aria-label="About access" aria-expanded="false">i</button><span class="itext" hidden>One <b>page password</b> for everyone, set when the board is deployed (<code>auth.py set-password</code> on the board). Logging in lasts until you log out or the board restarts.<br><br>It also opens the <b>saved network-share connections</b>, kept on the board encrypted with it: after a restart they connect again at the first login. Changing the password here keeps them; resetting it on the board deletes them.<br><br><b>API keys</b> let programs (ptcam, scripts) use the board without the password: send <code>Authorization: Bearer &lt;key&gt;</code>. A key is shown once, when made.</span></span></div>
       <span class="small" id="ac_st"></span>
       <span class="tiny" id="ac_tls" style="display:block; overflow-wrap:anywhere; margin-top:4px"></span>
       <div class="row" style="display:flex; gap:6px; flex-wrap:wrap"><button id="b_logout" type="button" class="sm">Log out</button></div>
-      <details class="swmore" id="ac_pw_box"><summary>Change the page password</summary>
+      <details class="swmore lv2" id="ac_pw_box"><summary>Change the page password</summary>
         <div class="fields">
           <label class="wide">Current<input id="ac_old" type="password" autocomplete="current-password"></label>
           <label class="wide">New<input id="ac_new" type="password" autocomplete="new-password"></label>
@@ -324,7 +385,7 @@
         </div>
         <div class="row" style="margin-top:6px"><button id="b_acpw" type="button" class="sm">Change</button></div>
       </details>
-      <details class="swmore" id="ac_key_box"><summary>API keys (for programs)</summary>
+      <details class="swmore lv3" id="ac_key_box"><summary>API keys (for programs)</summary>
         <div id="ac_keys" style="display:flex; flex-direction:column; gap:3px; margin-bottom:6px"></div>
         <div class="row" style="display:flex; gap:6px"><input id="ac_label" type="text" placeholder="what it is for, e.g. ptcam" style="flex:1; min-width:0"><button id="b_acnew" type="button" class="xs">Make a key</button></div>
         <div class="tiny" id="ac_newkey" style="overflow-wrap:anywhere; margin-top:6px"></div>
@@ -333,15 +394,15 @@
     <section id="soft_card">
       <div class="hrow"><h2>Software</h2><span class="info"><button type="button" class="ibtn" aria-label="About updates" aria-expanded="false">i</button><span class="itext" hidden>Updates come as release packages from <b>GitHub releases</b> of a public repository (owner/repository; no password or token) or from a <b>folder</b> on a drive or the RDSS that holds them (tools/make_release.py builds and publishes both).<br><br>Before installing, the board checks the package's checksum and every file's, that it is for this program, and that it has a bitstream for this board's model (or needs the same FPGA image as now). The outputs must be off, and no sweep or recording running.<br><br>The current version is kept (the last two), the settings and the board's certificate are left as they are, and the board restarts (about a minute). If the new version does not start three times, or its FPGA does not answer, the board goes back to the kept version by itself; <b>Roll back</b> does the same by hand. <b>FPGA</b>: <i>keep the installed one</i> installs the software only (possible whenever the new version fits the installed bitstream); choose another bitstream from the list to install it with the software in one step, or alone.</span></span></div>
       <span class="small" id="up_ver"></span>
-      <div class="fields">
+      <div class="fields lv3">
         <label title="Where updates come from">From<select id="up_kind"><option value="github">GitHub releases</option><option value="folder">a folder (drive or RDSS)</option></select></label>
         <label class="wide" id="up_repo_l" title="A public repository with releases: owner/repository">Repository<input id="up_repo" type="text" placeholder="ucloptomechanics/Lilac (the default, when empty)" autocomplete="off"></label>
         <label class="wide" id="up_path_l" hidden title="The folder holding the release packages and the app's -latest.json, as the board sees it (a drive's path, or the RDSS: smb://server/share/…)">Folder<input id="up_path" type="text" placeholder="e.g. smb://rdp.arc.ucl.ac.uk/…/levfb_releases" autocomplete="off"></label>
       </div>
-      <label class="wide" id="up_bit_l" hidden title="The FPGA image to run: keep the installed one (if it fits the software), or one from the published list for this board's model (channels, filters)">Bitstream<select id="up_bit"></select></label>
-      <div class="row" style="display:flex; gap:6px; flex-wrap:wrap"><button id="b_upchk" type="button" class="sm">Check for updates</button><button id="b_upins" type="button" class="sm" hidden>Install</button><button id="b_uprb" type="button" class="sm" hidden>Roll back</button></div>
+      <label class="wide lv3" id="up_bit_l" hidden title="The FPGA image to run: keep the installed one (if it fits the software), or one from the published list for this board's model (channels, filters)">Bitstream<select id="up_bit"></select></label>
+      <div class="row" style="display:flex; gap:6px; flex-wrap:wrap"><button id="b_upchk" type="button" class="sm lv2">Check for updates</button><button id="b_upins" type="button" class="sm lv2" hidden>Install</button><button id="b_uprb" type="button" class="sm lv3" hidden>Roll back</button></div>
       <span class="small" id="up_st" style="overflow-wrap:anywhere"></span>
-      <pre class="tiny" id="up_notes" hidden style="white-space:pre-wrap; max-height:180px; overflow:auto; margin:4px 0; padding:6px; border:1px solid var(--line); border-radius:6px"></pre>
+      <pre class="tiny lv2" id="up_notes" hidden style="white-space:pre-wrap; max-height:180px; overflow:auto; margin:4px 0; padding:6px; border:1px solid var(--line); border-radius:6px"></pre>
     </section>
     <section style="flex:1; min-height:120px">
       <h2>Log</h2>
@@ -356,21 +417,21 @@
       <button id="b_refclr" class="sm" hidden title="Remove the frozen reference">Clear reference</button>
       <label title="What the plot shows">Show <select id="view"><option value="spectrum">Spectrum</option><option value="trace">Time trace</option><option value="both">Time trace and spectrum</option></select></label>
       <label title="The signal: an input, an output, the mixer sums, or a stage inside a channel">Signal <select id="src"></select></label>
-      <label title="A second signal drawn over the first (orange). Two of IN1, IN2, OUT1, OUT2 come from the same capture, so they show the same moment; other pairs are captured one after the other. Temperatures, peaks and cursors use the first signal">and <select id="src2"></select></label>
-      <label title="Spectra averaged (a rolling mean of the last this many)">Averages <input id="navg" type="number" value="8" min="1" max="500" style="width:56px"></label>
-      <label title="The time each spectrum (or trace) covers: longer averages more inside each spectrum but updates less often">Time per spectrum <select id="tper"><option value="0.01">10 ms</option><option value="0.025">25 ms</option><option value="0.05" selected>50 ms</option><option value="0.1">0.1 s</option><option value="0.25">0.25 s</option><option value="0.5">0.5 s</option><option value="1">1 s</option></select></label>
-      <label title="The sampling rate of the spectrum and time trace, and the span it gives (half the rate; 0.8 of it with the anti-alias filter, from 488 kS/s down). A lower rate gives finer bins for the same Resolution, and Time per spectrum is lengthened when a spectrum needs it. Stages inside a channel come from the stream: 1.95 MS/s at most">Sample rate <select id="rate">
+      <label class="lv2" title="A second signal drawn over the first (orange). Two of IN1, IN2, OUT1, OUT2 come from the same capture, so they show the same moment; other pairs are captured one after the other. Temperatures, peaks and cursors use the first signal">and <select id="src2"></select></label>
+      <label class="lv2" title="Spectra averaged (a rolling mean of the last this many)">Averages <input id="navg" type="number" value="8" min="1" max="500" style="width:56px"></label>
+      <label class="lv2" title="The time each spectrum (or trace) covers: longer averages more inside each spectrum but updates less often">Time per spectrum <select id="tper"><option value="0.01">10 ms</option><option value="0.025">25 ms</option><option value="0.05" selected>50 ms</option><option value="0.1">0.1 s</option><option value="0.25">0.25 s</option><option value="0.5">0.5 s</option><option value="1">1 s</option></select></label>
+      <label class="lv2" title="The sampling rate of the spectrum and time trace, and the span it gives (half the rate; 0.8 of it with the anti-alias filter, from 488 kS/s down). A lower rate gives finer bins for the same Resolution, and Time per spectrum is lengthened when a spectrum needs it. Stages inside a channel come from the stream: 1.95 MS/s at most">Sample rate <select id="rate">
         <option value="8">15.6 MS/s, to 7.8 MHz</option><option value="32">3.9 MS/s, to 1.95 MHz</option><option value="62" selected>2.0 MS/s, to 1 MHz</option>
         <option value="256">488 kS/s, to 195 kHz</option><option value="1024">122 kS/s, to 49 kHz</option><option value="4096">30.5 kS/s, to 12 kHz</option><option value="16384">7.6 kS/s, to 3 kHz</option></select></label>
-      <label title="Points per spectrum segment: the bin width is the sample rate over this. Coarser gives faster updates">Resolution <select id="res"><option value="4096">fast (490 Hz)</option><option value="16384" selected>fine (120 Hz)</option><option value="65536">finest (31 Hz)</option></select></label>
-      <label title="A peak must stand this far above the spectrum around it (the median within ±20 %, without ±3 % around the peak)">Peak threshold <input id="pthr" type="number" value="10" min="1" step="1"></label>
-      <label class="check" style="color:var(--ink2)"><input id="track" type="checkbox" checked> Track labelled peaks</label>
-      <button id="b_axes">Axes: log, auto</button>
+      <label class="lv2" title="Points per spectrum segment: the bin width is the sample rate over this. Coarser gives faster updates">Resolution <select id="res"><option value="4096">fast (490 Hz)</option><option value="16384" selected>fine (120 Hz)</option><option value="65536">finest (31 Hz)</option></select></label>
+      <label class="lv2" title="A peak must stand this far above the spectrum around it (the median within ±20 %, without ±3 % around the peak)">Peak threshold <input id="pthr" type="number" value="10" min="1" step="1"></label>
+      <label class="check lv2" style="color:var(--ink2)"><input id="track" type="checkbox" checked> Track labelled peaks</label>
+      <button class="lv2" id="b_axes">Axes: log, auto</button>
       <button id="b_sdata" title="What the plot shows now (spectrum with its reference, or the time trace), as a table">Save data</button>
       <button id="b_splot" title="The plot as a picture">Save plot</button>
       <span id="sinfo" style="margin-left:auto; color:var(--mute); font-family:var(--mono); font-size:12px"></span>
     </div>
-    <div class="axes" id="axes">
+    <div class="axes lv2" id="axes">
       <label>x <select id="xs"><option value="lin">linear</option><option value="log">log</option></select></label>
       <label class="check"><input id="xauto" type="checkbox" checked> auto</label>
       <label>from <input id="xmin" type="number" value="0"> to <input id="xmax" type="number" value="1000"> kHz</label>
@@ -379,9 +440,9 @@
       <label class="check"><input id="yauto" type="checkbox" checked> auto</label>
       <label>from <input id="ymin" type="text" value="1e-8"> to <input id="ymax" type="text" value="1e-3"></label>
       <span style="flex-basis:100%; height:0"></span>
-      <label>Ignore a range from <input id="ig_a" type="number"> to <input id="ig_b" type="number"> kHz</label>
-      <button id="b_ig" class="sm">Ignore range</button>
-      <span id="ig_list" class="small"></span>
+      <label class="lv3">Ignore a range from <input id="ig_a" type="number"> to <input id="ig_b" type="number"> kHz</label>
+      <button id="b_ig" class="sm lv3">Ignore range</button>
+      <span id="ig_list" class="small lv3"></span>
     </div>
     <p class="warn" id="fpga_warn" style="margin:6px 14px 0" hidden>The FPGA no longer holds Lilac<span id="fpga_id"></span>: another program loaded its own image (Red Pitaya's web apps or Jupyter, often when the board's main page is opened). Nothing on this page works until it is reloaded. <button class="sm" id="b_fpga">Reload Lilac</button></p>
     <p class="warn" id="out_warn" style="margin:6px 14px 0" hidden>Outputs are off: channels are running but nothing reaches the actuators. <button class="sm" id="b_outon">Switch outputs on</button></p>
@@ -390,14 +451,14 @@
     <figure><div class="plotbox" id="box_tr" style="flex:2 1 0" hidden><canvas id="c_tr" style="cursor:default"></canvas><button class="cam" type="button" data-cam="c_tr" title="Save the time trace as a picture (PNG)" aria-label="Save the time trace as a picture"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
       <div class="plotbox" style="flex:3 1 0"><canvas id="c"></canvas><button class="cam" type="button" data-cam="c" title="Save this plot as a picture (PNG)" aria-label="Save this plot as a picture"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div></figure>
     <div class="below">
-      <section class="pk" id="sec_pk">
+      <section class="pk lv2" id="sec_pk">
         <div class="hd"><button class="xs fold" data-fold="pk" title="Show or hide the list" aria-label="Fold the peaks list">▾</button><h2>Peaks</h2><span class="info"><button type="button" class="ibtn" aria-label="About the peaks list" aria-expanded="false">i</button><span class="itext" hidden><b>Find peaks</b> lists the peaks that stand at least the <b>Peak threshold</b> above the spectrum around them, within the plotted range. The list stays as it is until you press it again, so it is easy to click; tick <b>live</b> to refresh it every 2 s.<br><br>Press a label (<b>x</b>, <b>y</b>, <b>z</b>…) to give that channel the peak's frequency; <b>ignore</b> hides a line that is not the particle (pick-up, electronics). Labelled peaks are tracked as they move.</span></span>
           <button class="sm" id="b_peaks" title="Find the peaks in the spectrum now; the list stays put until you press it again">Find peaks</button>
           <label class="check small"><input id="pk_live" type="checkbox"> live (every 2 s)</label>
           <span class="tiny" id="pk_info"></span></div>
         <div class="scroll"><table class="pk" id="peaks"></table></div>
       </section>
-      <section class="cu" id="sec_cu">
+      <section class="cu lv2" id="sec_cu">
         <div class="hd"><button class="xs fold" data-fold="cu" title="Show or hide the table" aria-label="Fold the cursors table">▾</button><h2>Cursors</h2><span class="info"><button type="button" class="ibtn" aria-label="About the cursors" aria-expanded="false">i</button><span class="itext" hidden>Click the spectrum to place up to three cursors (A, B, C); drag one to move it; double-click it, or ✕ in the table, to remove it. B and C are given relative to A, in kHz and dB. They are kept in this browser.</span></span><button class="xs" id="b_curclr">Clear</button></div>
         <table class="cu" id="cursors"></table>
       </section>
@@ -405,7 +466,7 @@
     <div class="tabhead" id="tabhead"><button class="xs fold" type="button" aria-label="Fold the channels table">▾</button><h2>Channels</h2></div>
     <div class="tablewrap">
       <table>
-        <thead><tr><th>Mode</th><th>In</th><th>f0 kHz</th><th>BW kHz</th><th>Gain V/V</th><th>Phase °</th><th>Param. %/V²</th><th>Follow</th><th>T</th><th></th></tr></thead>
+        <thead><tr><th>Mode</th><th class="lv2">In</th><th>f0 kHz</th><th class="lv2">BW kHz</th><th>Gain V/V</th><th class="lv2">Phase °</th><th class="lvpar">Param. %/V²</th><th class="lv2">Follow</th><th>T</th><th></th></tr></thead>
         <tbody id="ch"></tbody>
       </table>
       <p class="warn" id="ch_warn" style="margin:4px 14px"></p>
@@ -417,49 +478,49 @@
     <section>
       <h2>Particle and gas</h2>
       <div class="fields">
-        <label class="wide" title="The particle's shape: it sets the mass, the moments of inertia, and the gas damping of each kind of motion">Shape<select id="shape" data-p><option value="sphere">sphere</option></select></label>
-        <span id="pfields" style="display:contents"></span>
-        <label class="wide">Material<select id="material" data-p><option>silica (Stöber)</option></select></label>
-        <label id="dens_l" hidden title="The custom material's density">Density (kg/m³)<input id="dens" type="number" step="10" min="100" max="25000" data-p></label>
-        <label class="wide" title="What holds the particle's orientation. Optical, linear: an anisotropic particle's longest axis lines up with the polarisation and librates about the other two axes. Optical, circular: it spins about its shortest axis, along the beam (z). Held by another field (a Paul trap's field, a magnet): its long axis, or a magnetic particle's moment, lies along the axis chosen and librates about the other two, whatever its shape. Not aligned: it tumbles, the damping is the same in every direction and nothing librates. Sets which gas damping goes with x, y and z">Alignment<select id="pol" data-p><option value="x">optical, linear along x</option></select></label>
-        <span class="tiny wide" id="p_about"></span>
+        <label class="wide lv2" title="The particle's shape: it sets the mass, the moments of inertia, and the gas damping of each kind of motion">Shape<select id="shape" data-p><option value="sphere">sphere</option></select></label>
+        <span class="lv2" id="pfields" style="display:contents"></span>
+        <label class="wide lv2">Material<select id="material" data-p><option>silica (Stöber)</option></select></label>
+        <label class="lv2" id="dens_l" hidden title="The custom material's density">Density (kg/m³)<input id="dens" type="number" step="10" min="100" max="25000" data-p></label>
+        <label class="wide lv2" title="What holds the particle's orientation. Optical, linear: an anisotropic particle's longest axis lines up with the polarisation and librates about the other two axes. Optical, circular: it spins about its shortest axis, along the beam (z). Held by another field (a Paul trap's field, a magnet): its long axis, or a magnetic particle's moment, lies along the axis chosen and librates about the other two, whatever its shape. Not aligned: it tumbles, the damping is the same in every direction and nothing librates. Sets which gas damping goes with x, y and z">Alignment<select id="pol" data-p><option value="x">optical, linear along x</option></select></label>
+        <span class="tiny wide lv2" id="p_about"></span>
         <label>Pressure (mbar)<input id="press" type="number" step="0.1" data-g></label>
-        <label>Gas temp. (K)<input id="gas_t" type="number" step="1" data-g></label>
-        <label class="check wide" title="Read the pressure from a vacuum gauge or its controller, through a USB serial adapter on the board. Lilac only reads: it never changes a gauge's settings or switches one on or off. If the gauge stops answering (unplugged, off), its last reading is held and the Pressure box opens for updating by hand; the gauge takes over again when it answers"><input id="g_live" type="checkbox" data-g> live from the gauge</label>
-        <label class="wide" title="The gauge or controller, and how it is spoken to. Find gauge searches for it">Gauge<select id="g_driver" data-g><option value="hornet">InstruTech Hornet (RS485)</option><option value="pfeiffer_tpg">Pfeiffer TPG 26x / 300 / 36x</option><option value="tpg_listen">Pfeiffer TPG, listening only</option><option value="pfeiffer_pv">Pfeiffer Vacuum protocol (RS485)</option><option value="edwards_tic">Edwards TIC</option><option value="edwards_adc">Edwards ADC (enhanced)</option><option value="edwards_agc">Edwards AGC (RS232)</option></select></label>
-        <label class="wide" style="justify-content:flex-end"><button type="button" id="b_gfind" title="List the serial adapters, check one, and search for a gauge controller (read-only)">Find gauge…</button></label>
-        <label title="Which gauge of a controller with several (1 to 6)">Gauge no.<input id="g_chan" type="number" min="1" max="6" step="1" data-g></label>
-        <label>Port<input id="g_port" type="text" data-g></label>
-        <label>Address<input id="g_addr" type="number" min="0" max="255" data-g></label>
-        <label title="Hornet, and a TPG that is only listened to: what the gauge is set to show (they reply in those units). Every other kind tells Lilac its units itself">Gauge units<select id="g_units" data-g><option value="mbar">mbar</option><option value="Torr">Torr</option><option value="Pa">Pa</option></select></label>
+        <label class="lv2">Gas temp. (K)<input id="gas_t" type="number" step="1" data-g></label>
+        <label class="check wide lv2" title="Read the pressure from a vacuum gauge or its controller, through a USB serial adapter on the board. Lilac only reads: it never changes a gauge's settings or switches one on or off. If the gauge stops answering (unplugged, off), its last reading is held and the Pressure box opens for updating by hand; the gauge takes over again when it answers"><input id="g_live" type="checkbox" data-g> live from the gauge</label>
+        <label class="wide lv2" title="The gauge or controller, and how it is spoken to. Find gauge searches for it">Gauge<select id="g_driver" data-g><option value="hornet">InstruTech Hornet (RS485)</option><option value="pfeiffer_tpg">Pfeiffer TPG 26x / 300 / 36x</option><option value="tpg_listen">Pfeiffer TPG, listening only</option><option value="pfeiffer_pv">Pfeiffer Vacuum protocol (RS485)</option><option value="edwards_tic">Edwards TIC</option><option value="edwards_adc">Edwards ADC (enhanced)</option><option value="edwards_agc">Edwards AGC (RS232)</option></select></label>
+        <label class="wide lv2" style="justify-content:flex-end"><button type="button" id="b_gfind" title="List the serial adapters, check one, and search for a gauge controller (read-only)">Find gauge…</button></label>
+        <label class="lv3" title="Which gauge of a controller with several (1 to 6)">Gauge no.<input id="g_chan" type="number" min="1" max="6" step="1" data-g></label>
+        <label class="lv3">Port<input id="g_port" type="text" data-g></label>
+        <label class="lv3">Address<input id="g_addr" type="number" min="0" max="255" data-g></label>
+        <label class="lv3" title="Hornet, and a TPG that is only listened to: what the gauge is set to show (they reply in those units). Every other kind tells Lilac its units itself">Gauge units<select id="g_units" data-g><option value="mbar">mbar</option><option value="Torr">Torr</option><option value="Pa">Pa</option></select></label>
       </div>
       <span class="tiny" id="g_status"></span>
-      <span class="tiny" id="derived"></span>
-      <div class="hrow" style="margin-top:6px"><button type="button" class="sm" id="b_mcheck" title="For each labelled mode: the kind of motion it is likely to be (from the particle, its linewidth and how its frequency has moved with pressure), and whether its linewidth agrees with the gas damping predicted for what it is marked as. Switch the feedback off first for the linewidths to mean anything">Check modes</button>
-        <button type="button" class="sm" id="b_sfit" hidden title="Measure the spheroid's aspect ratio and size from its translational linewidths: with the particle held, the ratio across / along the held axis depends on the aspect ratio alone">Fit shape…</button>
-        <span class="tiny" id="mcheck_st"></span></div>
+      <span class="tiny lv2" id="derived"></span>
+      <div class="hrow" style="margin-top:6px"><button type="button" class="sm lv2" id="b_mcheck" title="For each labelled mode: the kind of motion it is likely to be (from the particle, its linewidth and how its frequency has moved with pressure), and whether its linewidth agrees with the gas damping predicted for what it is marked as. Switch the feedback off first for the linewidths to mean anything">Check modes</button>
+        <button type="button" class="sm lv3" id="b_sfit" hidden title="Measure the spheroid's aspect ratio and size from its translational linewidths: with the particle held, the ratio across / along the held axis depends on the aspect ratio alone">Fit shape…</button>
+        <span class="tiny lv2" id="mcheck_st"></span></div>
     </section>
-    <section id="cal_card">
+    <section class="lv2" id="cal_card">
       <div class="hrow"><h2 id="cal_title">Calibrate</h2><span class="info"><button type="button" class="ibtn" aria-label="About the calibration" aria-expanded="false">i</button><span class="itext" hidden>Feedback must be off for this mode. A row's <b>Cal</b> button fills in the channel, input and f0.<br><br><b>1. Thermal</b>: at the entered pressure and temperature, the peak's area gives the detector's sensitivity (V per metre); the mode's temperature then shows live.<br><b>2. Loop</b>: a small test tone on the actuator measures the whole loop (actuator, particle, detector, delays). Its amplitude is chosen by itself, starting tiny, so the mode is driven no harder than its thermal motion: a strong tone pushes the particle out of the linear part of the trap. A tone set by hand below is put back afterwards.<br><b>3. Damp</b>: sets the phase and gain for pure damping at the chosen extra damping (× the gas damping) and switches the channel on.</span></span></div>
       <div class="fields">
         <label>Channel<select id="cal_k"></select></label>
-        <label>Input<select id="cal_src"><option value="0">IN1</option><option value="1">IN2</option></select></label>
-        <label>f0 (kHz)<input id="cal_f0" type="number" step="0.1"></label>
-        <label>Extra damping (× gas)<input id="cal_x" type="number" value="4"></label>
+        <label class="lv3">Input<select id="cal_src"><option value="0">IN1</option><option value="1">IN2</option></select></label>
+        <label class="lv3">f0 (kHz)<input id="cal_f0" type="number" step="0.1"></label>
+        <label class="lv3">Extra damping (× gas)<input id="cal_x" type="number" value="4"></label>
       </div>
       <span class="tiny" id="cal_mass"></span>
       <ol class="steps" id="steps">
         <li data-step="thermal" class="next"><span class="n">1</span><span class="what">Thermal: detector sensitivity</span><button id="b_th">Run</button></li>
-        <li data-step="loop"><span class="n">2</span><span class="what">Loop: test tone</span><button id="b_lp">Run</button></li>
-        <li data-step="damp"><span class="n">3</span><span class="what">Damp: set and switch on</span><button id="b_dm">Run</button></li>
+        <li data-step="loop" class="lv3"><span class="n">2</span><span class="what">Loop: test tone</span><button id="b_lp">Run</button></li>
+        <li data-step="damp" class="lv3"><span class="n">3</span><span class="what">Damp: set and switch on</span><button id="b_dm">Run</button></li>
       </ol>
       <span class="small" id="cal_out"></span>
-      <div class="fields">
+      <div class="fields lv3">
         <label>Test tone (kHz)<input id="tt_f" type="number" value="0" data-tone></label>
         <label><span id="tt_a_l" title="Direct mode: volts on OUT1. IQ drive: radians on the phase (the tone moves the trap; a tenth of a radian is already a strong drive)">Amplitude (V)</span><input id="tt_a" type="number" step="0.01" value="0" data-tone></label>
       </div>
     </section>
-    <section id="sweep_card">
+    <section class="lv2" id="sweep_card">
       <div class="hrow"><h2>Sweep</h2><span class="info"><button type="button" class="ibtn" aria-label="About the sweeps" aria-expanded="false">i</button><span class="itext" hidden>Steps one setting of a running channel and measures its mode at each step, as a temperature once the mode is thermally calibrated.<br><br><b>Phase</b>: for when the test tone cannot measure the loop; use a gain well below the target. <b>Gain</b>: From and To are multiples of the present gain, stepped evenly on a log scale; it finds where more gain stops cooling (fed-back detector noise, or the loop's stability).<br><br>Each sweep first measures the mode as the channel is: the <b>reference</b> (dashed). It stops itself if the mode grows <b>Stop at</b> times above the lowest seen. <b>Stop</b> keeps the results, <b>Resume</b> carries on, <b>Reset</b> clears them, <b>Apply best</b> sets the coolest value; afterwards the channel is back as it was.<br><br><b>Enlarge</b> opens a large view with the channel's last sweeps of each kind, to overlay and compare, and to save as data (CSV) or a picture (PNG).<br><br><b>Polar</b> (phase): the angle is the phase, the radius the temperature on a log scale; coolest nearest the centre.<br><br><b>Measure on</b>: the channel's own input is <b>in loop</b>: strong feedback writes the detector's noise onto the particle and pushes the floor beside the peak below the open-loop floor (<b>squashing</b>), so the peak looks smaller than the motion. With a thermal calibration on that input (its floor), each in-loop point is <b>corrected</b>: the closed-loop model fitted to the spectrum gives the motion itself, so a gain sweep finds the real optimum. Points that cannot be corrected (no floor stored, or too narrow for the bins) and are squashed are drawn hollow red and not used for Apply best. A second detector on the other input measures <b>out of loop</b> (thermally calibrate the mode on that input too, for temperatures).<br><br><b>More</b>: the <b>Reference</b> can be taken with the channel's feedback off (its gain ramped to 0), as the lab's experimentcontrol sweeps do, and <b>Plot as ÷ reference</b> shows each point relative to it. <b>Averages</b> takes several captures per step: the mean is plotted, the spread as error bars. <b>Channels: all, in turn</b> sweeps every running channel one after another, each held at its best while the next is swept; <b>Passes</b> repeats that, from the second pass only within <b>Narrow to</b> around each best. Every labelled mode is measured at each step (cross-coupling), with the lab's window metric (the area under the spectrum within ± <b>Window</b> of the mode) next to the temperature. Gains change in ramps; a step with the input at full scale is not used; a lowest at the edge of the range is pointed out.<br><br><b>Save sweeps to the folder</b> writes each sweep to a folder on this computer as it runs, as the lab's code lays it out: <i>date_levfbFeedbackPhaseSweep_name/</i> with the raw traces (.bin, int16, listed in streaming_parameter.log with their rate, range and maxADC: value × range / maxADC = volts), pressure.log, and <i>stamp…</i>.npz (pass0_x_phases, …_metric, …_raw_areas, …_all_axes_metric, metadata: the lab's keys, plus temperatures), .json, .csv, .png and .pdf. Keep the page open while it runs: the board keeps the raw traces only until the page has them. Choosing a folder needs Chrome or Edge; in other browsers (Firefox, Safari) the sweep's folder is offered as a .zip when it ends.</span></span></div>
       <div class="fields">
         <label>Sweep<select id="sw_kind"><option value="phase">phase</option><option value="gain">gain</option></select></label>
@@ -467,13 +528,13 @@
         <label><span id="sw_al">From (°)</span><input id="sw_a" type="number" value="-180" step="any"></label>
         <label><span id="sw_bl">To (°)</span><input id="sw_b" type="number" value="180" step="any"></label>
         <label>Steps<input id="sw_n" type="number" value="13" min="2" max="73"></label>
-        <label title="Stop the sweep if the mode grows this many times above the lowest seen (both kinds)">Stop at (× lowest)<input id="sw_lim" type="number" value="20" min="1.5" step="1"></label>
-        <label>Settle (s)<input id="sw_s" type="number" value="1" step="0.1" min="0"></label>
-        <label>Measure (s)<input id="sw_m" type="number" value="0.5" step="0.1" min="0.05"></label>
-        <label>Plot<select id="sw_plot"><option value="polar">polar</option><option value="line">line</option></select></label>
-        <label title="Where the mode is measured: the channel's own input (in loop; strong feedback squashes it), or a second detector on the other input (out of loop; for temperatures, thermally calibrate the mode on that input too)">Measure on<select id="sw_meas"><option value="0">in loop</option><option value="1">IN1</option><option value="2">IN2</option></select></label>
+        <label class="lv3" title="Stop the sweep if the mode grows this many times above the lowest seen (both kinds)">Stop at (× lowest)<input id="sw_lim" type="number" value="20" min="1.5" step="1"></label>
+        <label class="lv3">Settle (s)<input id="sw_s" type="number" value="1" step="0.1" min="0"></label>
+        <label class="lv3">Measure (s)<input id="sw_m" type="number" value="0.5" step="0.1" min="0.05"></label>
+        <label class="lv3">Plot<select id="sw_plot"><option value="polar">polar</option><option value="line">line</option></select></label>
+        <label class="lv3" title="Where the mode is measured: the channel's own input (in loop; strong feedback squashes it), or a second detector on the other input (out of loop; for temperatures, thermally calibrate the mode on that input too)">Measure on<select id="sw_meas"><option value="0">in loop</option><option value="1">IN1</option><option value="2">IN2</option></select></label>
       </div>
-      <details id="sw_more" class="swmore"><summary>More: reference, averages, several channels, saving here</summary>
+      <details id="sw_more" class="swmore lv3"><summary>More: reference, averages, several channels, saving here</summary>
       <div class="fields">
         <label title="Measured first, and what the plot can be divided by: the channel as it is, or with its feedback off (its gain ramped to 0, as the lab's experimentcontrol sweeps)">Reference<select id="sw_ref"><option value="current">as it is</option><option value="off">feedback off</option></select></label>
         <label title="Captures per step (each Measure s long): their mean is plotted, their spread as error bars">Averages<input id="sw_avg" type="number" value="1" min="1" max="20" step="1"></label>
@@ -601,6 +662,15 @@
       <li><b>Saving.</b> A sweep can write its raw traces and results to a folder on this computer (Sweep, More) or, with <b>Saving on the board</b>, to a USB drive or a network share without the page open; <b>Record</b> there takes the raw data of the plotted signals. Every sweep point and every recorded file carries the pressure and its source (gauge, held or typed); the spectrum's <b>Save data</b> carries them on its first row.</li>
       <li><b>Quiet</b> pauses the page's captures (they add a little noise to the inputs and outputs); the feedback runs on. <b>Appearance</b> holds the colours and the plot text and line sizes, for legible screenshots.</li>
       <li><b>Software</b> (left column) installs a newer version from the public repository or a folder: the software alone, or with another FPGA bitstream chosen in its menu. <b>Access</b> holds the page password and the API keys for programs.</li>
+      <li><b>Operate, Set up, Expert</b> (top bar) choose how much of the page shows, in this browser only: Operate runs a trap that is set up
+        (watch, switch the outputs and each mode's feedback on and off, record; gains show but cannot be changed), Set up adds labelling and tuning
+        the modes, calibration, sweeps and the particle and gas, and Expert shows everything. Hiding a setting never changes it: the board keeps
+        running it, and a section says when it hides one that is not at its default. A computer starts in Expert, a phone or tablet in Operate
+        (a phone offers Operate and Set up).</li>
+      <li><b>On a phone or tablet</b> the plot comes first and the panels follow below it; a phone shows each mode as a card, and the views,
+        Appearance, Tour and Shut down are under ☰. On the plot, pinch to zoom the frequency axis, drag sideways to move along it, and
+        double-tap to give it back to auto; a tap places a cursor. With a mouse, the wheel zooms the frequency axis about the pointer,
+        Shift + wheel the level axis, and a double-click away from a cursor gives both back to auto.</li>
       <li>Use <b>Shut down</b> before removing power.</li>
     </ul>
   </div>
@@ -735,29 +805,29 @@ const fmt = (v, p = 3) => (v === 0 ? "0" : Math.abs(v) >= 1e4 || Math.abs(v) < 1
 
 // ---------------------------------------------------------------- channel table
 $("ch").innerHTML = Array.from({ length: NCH }, (_, k) => `<tr class="main" data-k="${k}">
-  <td><span class="dot" data-f="dot"></span><input data-f="label" class="lbl" type="text" aria-label="Label"></td>
-  <td><select data-f="input" aria-label="Input"><option value="1">IN1</option><option value="2">IN2</option></select></td>
-  <td><input data-f="f0" class="f0" type="number" step="0.1" aria-label="f0 (kHz)"></td>
-  <td><input data-f="bw" class="bw" type="number" step="0.5" aria-label="Bandwidth (kHz)"></td>
-  <td><input data-f="gain" class="gain" type="text" aria-label="Gain (V/V)"></td>
-  <td><input data-f="ph" class="ph" type="number" step="5" aria-label="Phase (degrees)"></td>
-  <td><input data-f="par" class="par" type="text" aria-label="Parametric (%/V²)"></td>
-  <td><input data-f="follow" type="checkbox" aria-label="Follow the peak"></td>
-  <td data-f="temp" style="font-family:var(--mono)"></td>
+  <td><span class="dot" data-f="dot"></span><input data-f="label" class="lbl ro1" type="text" aria-label="Label"></td>
+  <td class="lv2" data-l="In"><select data-f="input" aria-label="Input"><option value="1">IN1</option><option value="2">IN2</option></select></td>
+  <td data-l="f0 kHz"><input data-f="f0" class="f0 ro1" type="number" step="0.1" aria-label="f0 (kHz)"></td>
+  <td class="lv2" data-l="BW kHz"><input data-f="bw" class="bw" type="number" step="0.5" aria-label="Bandwidth (kHz)"></td>
+  <td data-l="Gain V/V"><input data-f="gain" class="gain ro1" type="text" aria-label="Gain (V/V)"></td>
+  <td class="lv2" data-l="Phase °"><input data-f="ph" class="ph" type="number" step="5" aria-label="Phase (degrees)"></td>
+  <td class="lvpar" data-l="Param. %/V²"><input data-f="par" class="par ro1" type="text" aria-label="Parametric (%/V²)"></td>
+  <td class="lv2" data-l="Follow"><input data-f="follow" type="checkbox" aria-label="Follow the peak"></td>
+  <td data-f="temp" data-l="T" style="font-family:var(--mono)"></td>
   <td><button class="sm" data-a="on">Apply</button> <button class="sm" data-a="off">Off</button>
-      <button class="sm" data-a="more" aria-expanded="false">More</button><span class="st unset" data-f="st">not set</span></td></tr>
-<tr class="more" data-k="${k}" hidden><td colspan="10"><div class="opts">
-  <label>Order <select data-f="order" title="Band-pass order: 4th rejects other modes far better"><option value="4">4th</option><option value="2">2nd</option></select></label>
-  <label title="Reject other modes: kHz, comma-separated; auto notches the other labelled modes on the same input">Notches (kHz)
+      <button class="sm lv2" data-a="more" aria-expanded="false">More</button><span class="st unset" data-f="st">not set</span></td></tr>
+<tr class="more lv2" data-k="${k}" hidden><td colspan="10"><div class="opts">
+  <label class="lv3">Order <select data-f="order" title="Band-pass order: 4th rejects other modes far better"><option value="4">4th</option><option value="2">2nd</option></select></label>
+  <label class="lv3" title="Reject other modes: kHz, comma-separated; auto notches the other labelled modes on the same input">Notches (kHz)
     <input data-f="notch" class="notch" type="text" placeholder="e.g. 72, 35"></label>
-  <label class="check"><input data-f="nauto" type="checkbox"> auto</label>
-  <label title="The linear output is clipped at ±this: clipping makes harmonics">Limit (V) <input data-f="lim" class="t" type="number" step="0.05" min="0" max="1"></label>
-  <label>Linear → S1, S2 <input data-f="l1" class="t" type="number" step="0.1"><input data-f="l2" class="t" type="number" step="0.1"></label>
-  <label>Param. → S1, S2 <input data-f="p1" class="t" type="number" step="0.1"><input data-f="p2" class="t" type="number" step="0.1"></label>
-  <label>Follow threshold <input data-f="frac" class="t" type="number" step="0.05" min="0"></label>
+  <label class="check lv3"><input data-f="nauto" type="checkbox"> auto</label>
+  <label class="lv3" title="The linear output is clipped at ±this: clipping makes harmonics">Limit (V) <input data-f="lim" class="t" type="number" step="0.05" min="0" max="1"></label>
+  <label class="lv3">Linear → S1, S2 <input data-f="l1" class="t" type="number" step="0.1"><input data-f="l2" class="t" type="number" step="0.1"></label>
+  <label class="lv3">Param. → S1, S2 <input data-f="p1" class="t" type="number" step="0.1"><input data-f="p2" class="t" type="number" step="0.1"></label>
+  <label class="lv3">Follow threshold <input data-f="frac" class="t" type="number" step="0.05" min="0"></label>
   <label class="check" title="Scale the linear gain as the square root of the pressure (the optimum against fed-back detector noise goes so), from the gain you set at the pressure then. Needs live from the gauge ticked; while the gauge is away it follows the held or typed pressure. The gain moves at most 10 % per second"><input data-f="pf" type="checkbox"> Gain follows pressure (√p)</label>
-  <label title="The gain never goes below this many times the reference (keeps some feedback in high vacuum, where other heating remains)">min × <input data-f="pfmin" class="t" type="number" step="0.01" min="0" style="width:64px"></label>
-  <label title="The gain never goes above this many times the reference">max × <input data-f="pfmax" class="t" type="number" step="0.1" min="0" style="width:64px"></label>
+  <label class="lv3" title="The gain never goes below this many times the reference (keeps some feedback in high vacuum, where other heating remains)">min × <input data-f="pfmin" class="t" type="number" step="0.01" min="0" style="width:64px"></label>
+  <label class="lv3" title="The gain never goes above this many times the reference">max × <input data-f="pfmax" class="t" type="number" step="0.1" min="0" style="width:64px"></label>
   <span class="small" data-f="pfst"></span>
   <label title="What this peak is: a translation along x, y or z, a libration (an anisotropic particle's long axis rocking about the polarisation), or a free rotation (spinning; its frequency goes as 1/pressure). Sets the gas damping it is compared with, and for a libration the thermal calibration in radians with the moment of inertia. Check modes (Particle and gas) suggests one">Motion <select data-f="mtype"><option value="translational:x">translation x</option><option value="translational:y">translation y</option><option value="translational:z">translation z</option><option value="librational:">libration</option><option value="rotational:">rotation</option></select></label>
   <span class="small" data-f="msug"></span>
@@ -914,6 +984,67 @@ for (const [id, , send] of BOARD_FIELDS) {
   const el = $(id); if (!el) continue;
   el.addEventListener("change", () => { const [path, body] = send(el.type === "checkbox" ? el.checked : el.value); act(path, body); });
 }
+// ---------------------------------------------------------------- levels: Operate, Set up, Expert (this browser's choice)
+// Hiding is the page's only: the board keeps every setting and runs it. .lv2 shows from Set up, .lv3 in Expert;
+// .ro1 is read-only in Operate (it shows, but cannot be changed: the feedback goes on and off, the gain stays).
+const LVL_KEY = "lilac.level", LVL_NAMES = ["", "Operate", "Set up", "Expert"];
+const lvPhone = () => Math.min(screen.width, screen.height) < 600;          // a phone: Operate and Set up only
+const lvTouch = () => matchMedia("(pointer: coarse)").matches && !matchMedia("(pointer: fine)").matches;
+let LVL = 3;
+const lvNeed = (e) => (e.closest(".lv3:not(.lvforce)") ? 3 : e.closest(".lv2:not(.lvforce)") ? 2 : 1);
+function lvSet(n, keep = true) {
+  n = Math.max(1, Math.min(lvPhone() ? 2 : 3, +n || 3));
+  LVL = n;
+  document.documentElement.dataset.lvl = String(n);
+  for (const b of document.querySelectorAll("#lvl button")) {
+    b.setAttribute("aria-checked", String(+b.dataset.lvl === n));
+    b.hidden = +b.dataset.lvl === 3 && lvPhone();
+  }
+  for (const e of document.querySelectorAll(".ro1")) e.inert = n === 1;
+  for (const sel of [$("src"), $("src2")]) {                // a hidden signal stays chosen until another is picked
+    const o = sel.selectedOptions[0]; if (o && o.classList.contains("lv2") && n === 1) o.classList.add("lvforce");
+  }
+  const at = document.querySelector(".tabs button.active");
+  if (at && lvNeed(at) > n) document.querySelector('.tabs button[data-tab="control"]').click();
+  if (keep) try { localStorage.setItem(LVL_KEY, String(n)); } catch (e) { /* private mode */ }
+  lvMore();
+}
+for (const b of document.querySelectorAll("#lvl button")) b.onclick = () => lvSet(+b.dataset.lvl);
+// each section that hides something says how much, and warns when a hidden setting is not at its default
+function lvChanged(e) {
+  if (e.type === "checkbox") return e.checked !== e.defaultChecked;
+  if (e.tagName === "SELECT") { const d = [...e.options].find((o) => o.defaultSelected); return !!d && !d.selected; }
+  return e.hasAttribute("value") && e.value !== e.defaultValue && e.value !== "";
+}
+function lvMore() {
+  for (const sec of document.querySelectorAll("#tab_control aside > section, #tab_control .tabhead")) {
+    if (lvNeed(sec) > LVL) continue;
+    const scope = sec.classList.contains("tabhead") ? sec.nextElementSibling : sec;
+    let hid = 0, need = 3, changed = 0, cneed = 3;
+    for (const e of scope.querySelectorAll("input, select, button:not(.lvmore):not(.ibtn):not(.fold)")) {
+      const n = lvNeed(e); if (n <= LVL || e.closest("tr.more[hidden]")) continue;
+      hid++; need = Math.min(need, n);
+      if ((e.tagName === "INPUT" || e.tagName === "SELECT") && lvChanged(e)) { changed++; cneed = Math.min(cneed, n); }
+    }
+    const f0 = sec.firstElementChild;
+    let chip = sec.querySelector(":scope > .lvmore") || (f0 && f0.querySelector(":scope > .lvmore"));
+    if (!hid) { if (chip) chip.remove(); continue; }
+    if (!chip) {
+      chip = document.createElement("button"); chip.type = "button"; chip.className = "lvmore";
+      const f = sec.firstElementChild, head = f && (f.classList.contains("hrow") || f.tagName === "H2") ? f : sec;
+      if (head.tagName === "H2") { const w = document.createElement("div"); w.className = "hrow"; head.replaceWith(w); w.append(head, chip); } else head.append(chip);
+    }
+    const to = changed ? cneed : need;
+    chip.classList.toggle("changed", changed > 0);
+    chip.textContent = changed ? `${changed} changed · ${LVL_NAMES[cneed]}` : `+${hid} in ${LVL_NAMES[need]}`;
+    chip.title = (changed ? `${changed} hidden setting${changed > 1 ? "s are" : " is"} not at the default (still in effect). ` : "") +
+      `${hid} more setting${hid > 1 ? "s" : ""} here in ${LVL_NAMES[need]}${need < 3 ? " and Expert" : ""}: click to show ${LVL_NAMES[to]}.`;
+    chip.onclick = () => lvSet(to);
+  }
+}
+{ let saved = null; try { saved = localStorage.getItem(LVL_KEY); } catch (e) { /* private mode */ }
+  lvSet(saved || (lvPhone() || lvTouch() ? 1 : 3), !!saved); }   // default: Expert on a computer, Operate on a phone or tablet
+
 // ---------------------------------------------------------------- the particle: shape fields, predictions, Check modes
 let PMETA = null, pShape = null;
 api("/api/particle_meta").then((m) => {
@@ -1100,6 +1231,10 @@ function status(d) {
   $("g_status").classList.toggle("warn", away);
   if (psrc === "gauge" && dv.pressure_mbar != null) $("press").value = +dv.pressure_mbar.toPrecision(3);
   particleFields(d);
+  document.documentElement.classList.toggle("has-par", Object.values(d.channels).some((c) => c.configured && +c.par));
+  for (const [kk, c] of Object.entries(d.channels)) { const tr = $("ch").querySelector(`tr.main[data-k="${kk}"]`); if (tr) tr.classList.toggle("noconf", !c.configured); }
+  $("sweep_card").classList.toggle("lvforce", ["sweep", "gsweep"].some((q) => d[q] && d[q].running));
+  lvMore();
   $("b_sfit").hidden = !(d.particle && d.particle.shape === "spheroid");
   sfShow(d.shape_job);
   $("derived").textContent = dv.error ? dv.error : derivedText(dv);
@@ -1223,7 +1358,7 @@ function buildSources() {
     const l = (S && S.channels[String(k)] && S.channels[String(k)].label) || String(k);
     opts.push([`ch${k}.in`, `${l}: channel input`], [`ch${k}.lin`, `${l}: linear output`], [`ch${k}.par`, `${l}: parametric output`]);
   }
-  const html = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+  const html = opts.map(([v, t]) => `<option value="${v}"${["in1", "in2", "out1", "out2"].includes(v) ? "" : ' class="lv2"'}>${t}</option>`).join("");
   if (el.dataset.key !== html) { el.dataset.key = html; el.innerHTML = html; el.value = keep; if (!el.value) el.value = "in1"; }
   const el2 = $("src2"), keep2 = el2.value || (typeof uiSaved !== "undefined" && uiSaved.src2) || "none", html2 = `<option value="none">nothing</option>` + html;
   if (el2.dataset.key !== html2) { el2.dataset.key = html2; el2.innerHTML = html2; el2.value = keep2; if (!el2.value) el2.value = "none"; }
@@ -1758,13 +1893,44 @@ $("c").addEventListener("click", (ev) => {
   const f = fAt(px);
   if (f === null) return;
   if (cursors.length >= 3) { $("sinfo").textContent = "three cursors already: drag one, or double-click to remove it"; return; }
-  cursors.push(f); saveCursors(); draw();
+  cursors.push(f); lastAdd = { t: Date.now(), i: cursors.length - 1 }; saveCursors(); draw();
 });
+let lastAdd = null;                         // the cursor a click just placed (a double-click's first click)
 $("c").addEventListener("dblclick", (ev) => {
   if (!view) return;
-  const i = nearCursor(cpx(ev));
-  if (i >= 0) { cursors.splice(i, 1); saveCursors(); draw(); }
+  const i = nearCursor(cpx(ev)), fresh = lastAdd && i === lastAdd.i && Date.now() - lastAdd.t < 700;
+  lastAdd = null;
+  if (i >= 0) { cursors.splice(i, 1); saveCursors(); draw(); if (!fresh) return; }      // a double-click on empty plot: no new cursor
+  if (!$("xauto").checked || !$("yauto").checked) {          // anywhere else: the axes back to auto
+    $("xauto").checked = true; $("yauto").checked = true; axesLabel(); draw(); if (typeof uiSave === "function") uiSave();
+  }
 });
+// the mouse wheel zooms the frequency axis about the pointer (Shift + wheel: the level axis). Where the page
+// itself scrolls (narrow windows) only a pinch on a trackpad (Ctrl + wheel) zooms, so the wheel still scrolls.
+$("c").addEventListener("wheel", (ev) => {
+  if (!view || !avg) return;
+  if (innerWidth <= 1100 && !ev.ctrlKey) return;
+  ev.preventDefault();
+  const r = $("c").getBoundingClientRect(), step = ev.deltaMode === 1 ? 40 : ev.deltaMode === 2 ? 400 : 1;
+  const k = Math.exp(Math.max(-0.5, Math.min(0.5, (ev.shiftKey && !ev.deltaY ? ev.deltaX : ev.deltaY) * step * 0.0015)));
+  if (ev.shiftKey) {                                          // the level (y) axis
+    const v = (view.h - view.BOT - (ev.clientY - r.top)) / (view.h - view.BOT - view.TOP);
+    const ym = view.yl + v * (view.yh - view.yl), span = (view.yh - view.yl) * k, a = ym - v * span, b = a + span;
+    const out = (t) => (view.ylog ? (10 ** t).toExponential(3) : String(+t.toPrecision(5)));
+    if (!view.ylog && a < 0 && view.yl >= 0) return;
+    $("yauto").checked = false; $("ymin").value = out(a); $("ymax").value = out(b);
+  } else {                                                    // the frequency (x) axis
+    const u = (ev.clientX - r.left - view.pad) / (view.w - view.pad - 10);
+    if (u < 0 || u > 1) return;
+    const tr = (f) => (view.xlog ? Math.log(Math.max(f, 1e-3)) : f), un = (t) => (view.xlog ? Math.exp(t) : t);
+    const t0 = tr(view.f0), t1 = tr(view.f1), tm = t0 + u * (t1 - t0), span = (t1 - t0) * k;
+    let a = tm - u * span, b = a + span;
+    if (!view.xlog && a < 0) { b -= a; a = 0; }
+    $("xauto").checked = false; $("xmin").value = +(un(a) / 1e3).toPrecision(6); $("xmax").value = +(un(b) / 1e3).toPrecision(6);
+  }
+  axesLabel(); draw();
+  clearTimeout(view.wsave); view.wsave = setTimeout(() => { if (typeof uiSave === "function") uiSave(); }, 400);
+}, { passive: false });
 $("b_curclr").onclick = () => { cursors.length = 0; saveCursors(); draw(); };
 let curKey = "";
 function renderCursors(toUnit) {
@@ -1871,7 +2037,7 @@ function draw() {
     ctx.fillText(CUR[i], X(f) + 3, h - BOT - 4);
   });
   ctx.restore();
-  view = { f0, f1, xlog, pad, w };
+  view = { f0, f1, xlog, pad, w, h, yl, yh, ylog, TOP, BOT };
   renderCursors(toUnit);
   ctx.fillStyle = css("--mute"); ctx.font = MONO; ctx.fillText(($("yu").value === "V" ? "V" : "LSB") + "/√Hz", 4, pfx(12));
   if (two) plotLegend(ctx, [[css("--tr"), srcName($("src").value, 0)], [TR2, srcName($("src2").value, 1)]], w - 40, pfx(12));
@@ -2669,6 +2835,42 @@ function foldSetup() {
   }
 }
 foldSetup();
+// ---------------------------------------------------------------- phones and tablets: the menu, and touch on the plot
+$("b_menu").onclick = () => { const h = document.querySelector("header"), o = !h.classList.contains("menu-open"); h.classList.toggle("menu-open", o); $("b_menu").setAttribute("aria-expanded", String(o)); };
+document.querySelector("nav.tabs").addEventListener("click", () => { document.querySelector("header").classList.remove("menu-open"); });
+{ // pinch to zoom the frequency axis, drag sideways to pan it, double-tap to give it back to auto
+  const c = $("c"), pts = new Map(); let g = null, lastTap = 0;
+  const axis = () => ({ f0: view.f0, f1: view.f1, log: view.xlog, u: (x) => (x - c.getBoundingClientRect().left - view.pad) / (view.w - view.pad - 10) });
+  const tr = (f, log) => (log ? Math.log(Math.max(f, 1e-3)) : f), un = (t, log) => (log ? Math.exp(t) : t);
+  const start = () => {
+    if (!view) return; const a = axis(), xs = [...pts.values()];
+    const mid = xs.reduce((p, q) => p + q, 0) / xs.length, t0 = tr(a.f0, a.log), t1 = tr(a.f1, a.log);
+    g = { a, t0, t1, span: t1 - t0, mid, d: xs.length > 1 ? Math.abs(xs[0] - xs[1]) : 0, tm: t0 + a.u(mid) * (t1 - t0), moved: false };
+  };
+  c.addEventListener("pointerdown", (ev) => { if (ev.pointerType !== "touch") return; pts.set(ev.pointerId, ev.clientX); start(); });
+  c.addEventListener("pointermove", (ev) => {
+    if (ev.pointerType !== "touch" || !pts.has(ev.pointerId) || !g || !view) return;
+    pts.set(ev.pointerId, ev.clientX);
+    const xs = [...pts.values()], mid = xs.reduce((p, q) => p + q, 0) / xs.length;
+    if (xs.length < 2 && (Math.abs(mid - g.mid) < 12 || $("xauto").checked) && !g.moved) return;   // a tap, or a pan with nothing zoomed
+    const span = xs.length > 1 && g.d > 20 ? g.span * g.d / Math.max(20, Math.abs(xs[0] - xs[1])) : g.span;
+    const t0 = g.tm - g.a.u(mid) * span;
+    $("xauto").checked = false; $("xmin").value = +(un(t0, g.a.log) / 1e3).toPrecision(6); $("xmax").value = +(un(t0 + span, g.a.log) / 1e3).toPrecision(6);
+    g.moved = true; dragged = true; axesLabel(); draw();
+  });
+  const end = (ev) => {
+    if (ev.pointerType !== "touch" || !pts.has(ev.pointerId)) return;
+    pts.delete(ev.pointerId);
+    const was = g && g.moved;
+    if (pts.size) start(); else { g = null; if (was) { if (typeof uiSave === "function") uiSave(); setTimeout(() => { dragged = false; }, 400); } }
+    if (!was && ev.type === "pointerup") {
+      const now = Date.now();
+      if (now - lastTap < 350 && !$("xauto").checked) { $("xauto").checked = true; axesLabel(); draw(); if (typeof uiSave === "function") uiSave(); lastTap = 0; }
+      else lastTap = now;
+    }
+  };
+  c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
+}
 // ---------------------------------------------------------------- finding a vacuum gauge (read-only search on the board)
 let gzInfo = null, gzSeen = 0, gzLast = { families: [], ports: [] };
 const gzWas = (p) => { const l = (gzInfo && gzInfo.last) || {}; return !l.adapters || !(p.port in l.adapters) ? "new" : l.adapters[p.port] === (p.id || "") ? "same" : "changed"; };
@@ -2762,6 +2964,8 @@ const TOUR = [
     b: "The output mode (direct or IQ drive), whether the outputs are on, and the pressure in use with its source: typed, live from the gauge, or (in orange) held from the gauge's last reading while the gauge is away. <b>outputs off</b> in orange means nothing reaches the actuators, whatever the channels do." },
   { t: () => $("b_quiet").parentElement, h: "Quiet, Sync, Shut down",
     b: "<b>Quiet</b> pauses everything this page asks of the board: captures add a little noise, and the feedback runs on without them. <b>Sync</b> takes the page's own settings (plot, fields) from another window. <b>Shut down</b> switches the outputs off and powers the board down cleanly: use it before unplugging." },
+  { t: () => $("lvl"), h: "Operate, Set up, Expert",
+    b: "How much of the page shows, in this browser: <b>Operate</b> runs a trap that is set up (feedback on and off, record), <b>Set up</b> adds labelling, tuning, calibrating and sweeping, <b>Expert</b> shows everything. Hiding a setting never changes it; a dashed tag on a section says what it hides, and turns orange when a hidden setting is not at its default." },
   { t: () => $("appear"), h: "Appearance",
     b: "The accent and trace colours, and the size of the plots' text and lines (larger for screenshots and talks). Kept in this browser." },
   { t: () => secOf("mode"), h: "Outputs",
@@ -2797,7 +3001,7 @@ const tour = { i: -1, undo: [], tab: null };
 function tourEls(step) {
   if (!step.t) return [];
   const v = step.t();
-  return (Array.isArray(v) ? v : [v]).filter((e) => e);
+  return (Array.isArray(v) ? v : [v]).filter((e) => e && lvNeed(e) <= LVL);     // what this level hides is skipped
 }
 function tourOpen(el) {                       // unfold what hides el (put back at the end)
   const col = el.closest("aside.collapsed");
