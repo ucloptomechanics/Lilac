@@ -263,7 +263,15 @@
   #gz_modal { position:fixed; inset:0; z-index:820; background:rgba(8,10,14,.72); display:flex; align-items:center; justify-content:center; padding:2vh 2vw; }
   #gz_modal[hidden] { display:none; }
   #mc_modal { position:fixed; inset:0; z-index:820; background:rgba(8,10,14,.72); display:flex; align-items:center; justify-content:center; padding:2vh 2vw; }
-  #mc_modal[hidden], #sf_modal[hidden] { display:none; }
+  #mc_modal[hidden], #sf_modal[hidden], #st_modal[hidden] { display:none; }
+  #st_modal { position:fixed; inset:0; z-index:820; background:rgba(8,10,14,.72); display:flex; align-items:center; justify-content:center; padding:2vh 2vw; }
+  #st_modal .gz { width:min(560px, 96vw); }
+  .st_place { display:flex; gap:6px; align-items:center; padding:5px 6px; border:1px solid var(--line); border-radius:6px; cursor:pointer; }
+  .st_place.on { border-color:var(--accent); background:var(--accent-soft, rgba(80,140,255,.12)); }
+  .st_place > span { flex:1; overflow-wrap:anywhere; }
+  #st_list { display:flex; flex-direction:column; gap:2px; max-height:38vh; overflow:auto; margin:4px 0; }
+  #st_list button { text-align:left; }
+  .savebar { display:flex; gap:6px; align-items:baseline; }
   #sf_modal { position:fixed; inset:0; z-index:820; background:rgba(8,10,14,.72); display:flex; align-items:center; justify-content:center; padding:2vh 2vw; }
   #sf_modal table { width:100%; } #sf_modal td, #sf_modal th { white-space:nowrap; } #mc_modal td, #mc_modal th { vertical-align:top; }
   #mc_modal table { width:100%; } #mc_modal td:last-child { white-space:normal; min-width:220px; } #mc_modal td:not(:last-child) { white-space:nowrap; }
@@ -334,17 +342,8 @@
       </div>
     </section>
     <section id="store_card">
-      <div class="hrow"><h2>Saving on the board</h2><span class="info"><button type="button" class="ibtn" aria-label="About saving on the board" aria-expanded="false">i</button><span class="itext" hidden>The board writes sweeps and recordings itself, to a <b>drive</b> on it (a USB stick or disk: <b>Mount</b> it here, <b>Eject</b> before pulling it out) or to a <b>network share</b> (the RDSS, UCL's research data storage, or any SMB share; several at once; the board's SD card is never used). The page need not stay open.<br><br><b>Network shares</b>: the share's user name and password sign the board in. With <b>save</b> ticked, the connection is kept on the board encrypted with the page password and made again at the first login after a restart; otherwise, or with no page password set, the password stays in the board's memory only and is lost when it restarts. It reaches the board over https.<br><br><b>Save sweeps there</b>: each sweep as its own folder (date_measurement): raw traces, logs, .npz with the lab's keys, .json, .csv, and .png, .pdf if the board has matplotlib.<br><br><b>Record</b>: raw data of the plot's signals (one or two of IN1, IN2, OUT1, OUT2, taken together) at the plot's sample rate, as int16 .bin files of up to a second each (4 per LSB; listed in streaming_parameter.log with their rate, range and maxADC: value × range / maxADC = volts), with pressure.log and a .json of the settings. Each file is continuous; between files there is a short gap. About 4 MB per second per signal at 2 MS/s: if the drive is slower, the gaps grow. <code>pressure.log</code> has a line per file: time, 0, 0, the pressure in mbar, and its source (<i>gauge</i>: a live reading; <i>held</i>: the gauge's last reading, kept while the gauge is away; <i>typed</i>).</span></span></div>
-      <div class="fields">
-        <label class="wide lv2" title="A USB stick or disk in the board's USB port (Mount it here), or the RDSS once connected (below)">Drive<span class="row"><select id="sw_drive" style="flex:1; min-width:0"></select> <button id="b_drv" type="button" class="xs">Mount</button> <button id="b_drvr" type="button" class="xs" title="Look for drives again">↻</button></span></label>
-        <label class="wide lv2" title="A folder on that drive; each sweep or recording gets its own folder inside it (date_measurement). Made if it is not there.">Folder on it<span class="row"><input id="sw_bsub" type="text" value="levfb" style="flex:1; min-width:0"> <button id="b_browse" type="button" class="xs" title="Choose a folder on the drive">Browse</button></span></label>
-        <div class="wide lv2" id="drv_browse" hidden style="border:1px solid var(--line); border-radius:6px; padding:6px; max-height:220px; overflow:auto">
-          <div class="tiny" id="drv_bpath" style="overflow-wrap:anywhere"></div>
-          <div id="drv_blist" style="display:flex; flex-direction:column; gap:2px; margin:4px 0"></div>
-          <div class="row" style="display:flex; gap:6px"><button id="b_buse" type="button" class="xs">Use this folder</button><button id="b_bclose" type="button" class="xs">Close</button></div>
-        </div>
-        <label class="check wide lv2" title="The board writes each sweep there as it runs: raw traces, logs, .npz (the lab's keys), .json, .csv (and .png, .pdf if the board has matplotlib). The page need not stay open."><input id="sw_bsave" type="checkbox"> save sweeps there</label>
-      </div>
+      <div class="hrow"><h2>Saving</h2><span class="info"><button type="button" class="ibtn" aria-label="About saving" aria-expanded="false">i</button><span class="itext" hidden><b>Save to</b> is the one place sweeps and recordings go; <b>Change…</b> chooses it: a folder on a <b>network share</b> (the RDSS, UCL's research data storage, or any SMB share; connect it below, several at once), on a <b>USB drive</b> in the board (Mount it in the window, Eject it there before pulling it out), or on <b>this computer</b> (sweeps only). Each sweep or recording gets its own folder inside it (date_measurement). The board's SD card is never used.<br><br>On a share or a USB drive the <b>board writes</b> the files itself, so the page need not stay open. On this computer the <b>page writes</b> them as the sweep goes (keep it open): Chrome and Edge into the folder, other browsers as a .zip at the end.<br><br><b>Network shares</b>: the share's user name and password sign the board in. With <b>remember</b> ticked, the connection is kept on the board encrypted with the page password and made again at the first login after a restart; otherwise, or with no page password set, the password stays in the board's memory only and is lost when it restarts. It reaches the board over https.<br><br><b>Sweeps</b> (tick <i>save sweeps</i> in the Sweep panel's More): raw traces, logs, .npz with the lab's keys, .json, .csv, and .png, .pdf (on the board if it has matplotlib).<br><br><b>Record</b>: raw data of the plot's signals (one or two of IN1, IN2, OUT1, OUT2, taken together) at the plot's sample rate, written by the board (a share or a USB drive), as int16 .bin files of up to a second each (4 per LSB; listed in streaming_parameter.log with their rate, range and maxADC: value × range / maxADC = volts), with pressure.log and a .json of the settings. Each file is continuous; between files there is a short gap. About 4 MB per second per signal at 2 MS/s: if the drive is slower, the gaps grow. <code>pressure.log</code> has a line per file: time, 0, 0, the pressure in mbar, and its source (<i>gauge</i>: a live reading; <i>held</i>: the gauge's last reading, kept while the gauge is away; <i>typed</i>).</span></span></div>
+      <div class="savebar"><span class="small">Save to</span> <span class="small st_where" style="flex:1; overflow-wrap:anywhere"></span> <button type="button" class="xs st_change" title="Choose where sweeps and recordings go: a folder on the RDSS or another network share, a USB drive in the board, or this computer">Change…</button></div>
       <details id="rd_box" class="swmore lv2"><summary>Network shares: the RDSS or any SMB share</summary>
         <div class="tiny lv3" id="rd_client" hidden style="margin-bottom:6px">The board has no SMB client yet. <button id="b_rdinst" type="button" class="xs">Install it</button> (needs the internet; a minute or two)</div>
         <div id="rd_conn" style="display:flex; flex-direction:column; gap:4px; margin-bottom:6px"></div>
@@ -354,7 +353,6 @@
           <label class="wide">Kind<select id="rd_preset"><option value="rdss">UCL RDSS</option><option value="custom">Custom SMB share</option></select></label>
           <label class="wide" id="rd_server_l" title="Host name or IP address (host:port for another port; [IPv6]:port)">Server<input id="rd_server" type="text" placeholder="e.g. 192.168.1.20 or nas.lab.local" autocomplete="off"></label>
           <label class="wide" title="The share: what follows the server in \\server\share (each RDSS project has its own)">Share<input id="rd_share" type="text" value="" placeholder="e.g. ritd-ag-project-rd01y0-abcde12" autocomplete="off"></label>
-          <label class="wide" title="Optional: a folder inside the share to work in (made if missing)">Folder (optional)<input id="rd_subdir" type="text" placeholder="e.g. levitation/2026" autocomplete="off"></label>
           <label id="rd_domain_l" title="Optional for a custom share: its domain or workgroup">Domain<input id="rd_domain" type="text" value="ad.ucl.ac.uk" autocomplete="off"></label>
           <label>User<input id="rd_user" type="text" placeholder="ucapxxx" autocomplete="username"></label>
           <label class="wide">Password<input id="rd_pw" type="password" autocomplete="current-password"></label>
@@ -521,7 +519,7 @@
       </div>
     </section>
     <section class="lv2" id="sweep_card">
-      <div class="hrow"><h2>Sweep</h2><span class="info"><button type="button" class="ibtn" aria-label="About the sweeps" aria-expanded="false">i</button><span class="itext" hidden>Steps one setting of a running channel and measures its mode at each step, as a temperature once the mode is thermally calibrated.<br><br><b>Phase</b>: for when the test tone cannot measure the loop; use a gain well below the target. <b>Gain</b>: From and To are multiples of the present gain, stepped evenly on a log scale; it finds where more gain stops cooling (fed-back detector noise, or the loop's stability).<br><br>Each sweep first measures the mode as the channel is: the <b>reference</b> (dashed). It stops itself if the mode grows <b>Stop at</b> times above the lowest seen. <b>Stop</b> keeps the results, <b>Resume</b> carries on, <b>Reset</b> clears them, <b>Apply best</b> sets the coolest value; afterwards the channel is back as it was.<br><br><b>Enlarge</b> opens a large view with the channel's last sweeps of each kind, to overlay and compare, and to save as data (CSV) or a picture (PNG).<br><br><b>Polar</b> (phase): the angle is the phase, the radius the temperature on a log scale; coolest nearest the centre.<br><br><b>Measure on</b>: the channel's own input is <b>in loop</b>: strong feedback writes the detector's noise onto the particle and pushes the floor beside the peak below the open-loop floor (<b>squashing</b>), so the peak looks smaller than the motion. With a thermal calibration on that input (its floor), each in-loop point is <b>corrected</b>: the closed-loop model fitted to the spectrum gives the motion itself, so a gain sweep finds the real optimum. Points that cannot be corrected (no floor stored, or too narrow for the bins) and are squashed are drawn hollow red and not used for Apply best. A second detector on the other input measures <b>out of loop</b> (thermally calibrate the mode on that input too, for temperatures).<br><br><b>More</b>: the <b>Reference</b> can be taken with the channel's feedback off (its gain ramped to 0), as the lab's experimentcontrol sweeps do, and <b>Plot as ÷ reference</b> shows each point relative to it. <b>Averages</b> takes several captures per step: the mean is plotted, the spread as error bars. <b>Channels: all, in turn</b> sweeps every running channel one after another, each held at its best while the next is swept; <b>Passes</b> repeats that, from the second pass only within <b>Narrow to</b> around each best. Every labelled mode is measured at each step (cross-coupling), with the lab's window metric (the area under the spectrum within ± <b>Window</b> of the mode) next to the temperature. Gains change in ramps; a step with the input at full scale is not used; a lowest at the edge of the range is pointed out.<br><br><b>Save sweeps to the folder</b> writes each sweep to a folder on this computer as it runs, as the lab's code lays it out: <i>date_levfbFeedbackPhaseSweep_name/</i> with the raw traces (.bin, int16, listed in streaming_parameter.log with their rate, range and maxADC: value × range / maxADC = volts), pressure.log, and <i>stamp…</i>.npz (pass0_x_phases, …_metric, …_raw_areas, …_all_axes_metric, metadata: the lab's keys, plus temperatures), .json, .csv, .png and .pdf. Keep the page open while it runs: the board keeps the raw traces only until the page has them. Choosing a folder needs Chrome or Edge; in other browsers (Firefox, Safari) the sweep's folder is offered as a .zip when it ends.</span></span></div>
+      <div class="hrow"><h2>Sweep</h2><span class="info"><button type="button" class="ibtn" aria-label="About the sweeps" aria-expanded="false">i</button><span class="itext" hidden>Steps one setting of a running channel and measures its mode at each step, as a temperature once the mode is thermally calibrated.<br><br><b>Phase</b>: for when the test tone cannot measure the loop; use a gain well below the target. <b>Gain</b>: From and To are multiples of the present gain, stepped evenly on a log scale; it finds where more gain stops cooling (fed-back detector noise, or the loop's stability).<br><br>Each sweep first measures the mode as the channel is: the <b>reference</b> (dashed). It stops itself if the mode grows <b>Stop at</b> times above the lowest seen. <b>Stop</b> keeps the results, <b>Resume</b> carries on, <b>Reset</b> clears them, <b>Apply best</b> sets the coolest value; afterwards the channel is back as it was.<br><br><b>Enlarge</b> opens a large view with the channel's last sweeps of each kind, to overlay and compare, and to save as data (CSV) or a picture (PNG).<br><br><b>Polar</b> (phase): the angle is the phase, the radius the temperature on a log scale; coolest nearest the centre.<br><br><b>Measure on</b>: the channel's own input is <b>in loop</b>: strong feedback writes the detector's noise onto the particle and pushes the floor beside the peak below the open-loop floor (<b>squashing</b>), so the peak looks smaller than the motion. With a thermal calibration on that input (its floor), each in-loop point is <b>corrected</b>: the closed-loop model fitted to the spectrum gives the motion itself, so a gain sweep finds the real optimum. Points that cannot be corrected (no floor stored, or too narrow for the bins) and are squashed are drawn hollow red and not used for Apply best. A second detector on the other input measures <b>out of loop</b> (thermally calibrate the mode on that input too, for temperatures).<br><br><b>More</b>: the <b>Reference</b> can be taken with the channel's feedback off (its gain ramped to 0), as the lab's experimentcontrol sweeps do, and <b>Plot as ÷ reference</b> shows each point relative to it. <b>Averages</b> takes several captures per step: the mean is plotted, the spread as error bars. <b>Channels: all, in turn</b> sweeps every running channel one after another, each held at its best while the next is swept; <b>Passes</b> repeats that, from the second pass only within <b>Narrow to</b> around each best. Every labelled mode is measured at each step (cross-coupling), with the lab's window metric (the area under the spectrum within ± <b>Window</b> of the mode) next to the temperature. Gains change in ramps; a step with the input at full scale is not used; a lowest at the edge of the range is pointed out.<br><br><b>Save sweeps</b> writes each sweep, as it runs, to <b>Save to</b> (Change… chooses it: the RDSS or another network share, a USB drive in the board, or this computer), as the lab's code lays it out: <i>date_levfbFeedbackPhaseSweep_name/</i> with the raw traces (.bin, int16, listed in streaming_parameter.log with their rate, range and maxADC: value × range / maxADC = volts), pressure.log, and <i>stamp…</i>.npz (pass0_x_phases, …_metric, …_raw_areas, …_all_axes_metric, metadata: the lab's keys, plus temperatures), .json, .csv, .png and .pdf. On a share or a USB drive the board writes them, so the page need not stay open. On this computer the page writes them (keep it open: the board keeps the raw traces only until the page has them); that needs Chrome or Edge, and in other browsers (Firefox, Safari) the sweep's folder is offered as a .zip when it ends.</span></span></div>
       <div class="fields">
         <label>Sweep<select id="sw_kind"><option value="phase">phase</option><option value="gain">gain</option></select></label>
         <label>Channel<select id="sw_k"></select></label>
@@ -548,9 +546,9 @@
       </div>
       <div class="fields">
         <label title="Names the sweep's folder and files: date_levfbFeedbackPhaseSweep_name">Name<input id="sw_name" type="text" placeholder="the channel labels"></label>
-        <label class="wide">Folder on this computer<span class="row"><button id="b_swfolder" type="button" class="xs">Choose…</button> <span class="small" id="sw_folder"></span></span></label>
-        <label class="check wide" title="Write each sweep to the folder as it runs: raw traces, logs, .npz (the lab's keys), .json, .csv, .png, .pdf. Keep this page open while it runs."><input id="sw_save" type="checkbox"> save sweeps to the folder</label>
-        <label class="check wide" title="Every capture as a .bin trace (int16; about 4 MB per second of Measure), in this computer's folder and on the board's drive"><input id="sw_raw" type="checkbox" checked> with the raw traces</label>
+        <div class="wide savebar"><span class="small">Save to</span> <span class="small st_where" style="flex:1; overflow-wrap:anywhere"></span> <button type="button" class="xs st_change" title="Choose where sweeps and recordings go: a folder on the RDSS or another network share, a USB drive in the board, or this computer">Change…</button></div>
+        <label class="check wide" title="Write each sweep there as it runs, in its own folder: raw traces, logs, .npz (the lab's keys), .json, .csv, .png, .pdf. On a share or a USB drive the board writes them; on this computer the page does (keep it open)."><input id="sw_save" type="checkbox"> save sweeps</label>
+        <label class="check wide" title="Every capture as a .bin trace (int16; about 4 MB per second of Measure)"><input id="sw_raw" type="checkbox" checked> with the raw traces</label>
       </div>
       </details>
       <div style="display:flex; gap:6px; flex-wrap:wrap"><button id="b_sw">Sweep</button><button id="b_swstop" disabled>Stop</button><button id="b_swres" disabled title="Carry on from the next step">Resume</button><button id="b_swreset" disabled title="Clear the results">Reset</button><button id="b_swapply" disabled>Apply best</button><button id="b_swbig" title="A large view: the channel's last sweeps, overlays, saving">⤢ Enlarge</button></div>
@@ -666,7 +664,7 @@
       <li>The <b>Signal</b> menu shows any stage on the plot, as a spectrum or a <b>time trace</b>: the outputs, the mixer sums S1 and S2, and inside each channel its input, linear and parametric outputs and filtered envelope (I, Q). (In the demo, only the inputs.)</li>
       <li><b>Follow</b> retunes a channel when its mode drifts by more than the threshold (a fraction of the bandwidth); a threshold below about 0.05 makes it chase noise.</li>
       <li>Settings are kept on the board: reopening the page (or Sync, after changes in another window) shows them. After a reboot the settings return with the outputs off.</li>
-      <li><b>Saving.</b> A sweep can write its raw traces and results to a folder on this computer (Sweep, More) or, with <b>Saving on the board</b>, to a USB drive or a network share without the page open; <b>Record</b> there takes the raw data of the plotted signals. Every sweep point and every recorded file carries the pressure and its source (gauge, held or typed); the spectrum's <b>Save data</b> carries them on its first row.</li>
+      <li><b>Saving.</b> <b>Save to</b> (in Saving, and the Sweep panel's More) is the one place sweeps and recordings go: a folder on the RDSS or another network share, or a USB drive in the board (the board writes, so the page need not stay open), or this computer (sweeps only); <b>Change…</b> chooses it. <b>Record</b> takes the raw data of the plotted signals. Every sweep point and every recorded file carries the pressure and its source (gauge, held or typed); the spectrum's <b>Save data</b> carries them on its first row.</li>
       <li><b>Quiet</b> pauses the page's captures (they add a little noise to the inputs and outputs); the feedback runs on. <b>Appearance</b> holds the colours and the plot text and line sizes, for legible screenshots.</li>
       <li><b>Software</b> (left column) installs a newer version from the public repository or a folder: the software alone, or with another FPGA bitstream chosen in its menu. <b>Access</b> holds the page password and the API keys for programs.</li>
       <li><b>Operate, Set up, Expert</b> (top bar) choose how much of the page shows, in this browser only: Operate runs a trap that is set up
@@ -696,6 +694,19 @@
     <div class="gz_bar"><div id="sf_fill"></div></div>
     <div id="sf_err" class="badc"></div>
     <div id="sf_out" class="small"></div>
+  </div>
+</div>
+<div id="st_modal" hidden role="dialog" aria-modal="true" aria-labelledby="st_title">
+  <div class="gz">
+    <div class="gz_head"><h2 id="st_title">Where to save</h2><span><button type="button" class="xs" id="st_refresh" title="Look for drives and shares again">↻</button> <button type="button" class="sm" id="st_close">Cancel</button></span></div>
+    <div class="tiny" style="margin-bottom:6px">Sweeps and recordings both go here, each in its own folder inside (date_measurement).</div>
+    <div id="st_places" style="display:flex; flex-direction:column; gap:4px"></div>
+    <div id="st_browse" hidden style="margin-top:8px">
+      <div class="small" id="st_path" style="overflow-wrap:anywhere; font-weight:600"></div>
+      <div id="st_list"></div>
+      <div class="row" style="display:flex; gap:6px"><input id="st_new" type="text" placeholder="new folder's name" style="flex:1; min-width:0" autocomplete="off"><button type="button" class="xs" id="st_mk">Make folder</button></div>
+    </div>
+    <div class="row" style="display:flex; gap:6px; align-items:center; margin-top:10px"><button type="button" class="sm" id="st_use" disabled>Save here</button><span class="tiny" id="st_msg" style="overflow-wrap:anywhere"></span></div>
   </div>
 </div>
 <div id="mc_modal" hidden role="dialog" aria-modal="true" aria-labelledby="mc_title">
@@ -1274,9 +1285,7 @@ async function poll() {                      // other windows' changes: offer Sy
     if (S && d.channels) for (let k = 0; k < NCH; k++) if (d.channels[String(k)]) boardRow(k, S.channels[String(k)], d.channels[String(k)]);
     for (const key of ["output", "log", "channels", "calibration", "ignore", "gas", "derived", "gauge", "pressure", "gauge_job", "shape_job", "inputs", "particle", "ui", "tone", "save", "save_status", "rdss", "shares", "access", "record", "software"])
       if (key in d) S[key] = d[key];
-    if (S) { const sv = S.save || {}, sp = sv.root && drvList.length ? drvSplit(sv.root) : null;
-      if (sp && document.activeElement !== $("sw_drive") && document.activeElement !== $("sw_bsub") && drvRoot() !== sv.root) { $("sw_drive").value = sp.drive; $("sw_bsub").value = sp.sub; }
-      drvShow(); upShow(); }
+    if (S) { drvShow(); upShow(); }
     // sweeps started elsewhere (another window, a script): shown here too
     const swSig = (x) => ["sweep", "gsweep", "sweep_plan", "gsweep_plan"].map((q) => x && x[q] ? `${x[q].k}/${x[q].running}/${x[q].index}/${(x[q].points || []).length}/${x[q].t}` : "-").join(" ");
     if (S && swSig(d) !== swSig(S)) { for (const q of ["sweep", "gsweep", "sweep_plan", "gsweep_plan"]) S[q] = d[q]; drawSweep(); }
@@ -3000,8 +3009,8 @@ const TOUR = [
     b: "Each labelled mode's temperature, from its calibrated spectrum; with strong feedback in loop it is corrected for squashing (the floor pushed below the open-loop one)." },
   { t: () => $("sweep_card"), h: "Sweeps",
     b: "Steps the <b>phase</b> or the <b>gain</b> of a running channel and measures the mode at each step. It stops by itself if the mode heats; <b>Apply best</b> sets the coolest value. <b>Enlarge</b> overlays the last sweeps and saves them. <b>More</b>: a reference with the feedback off, averages, all channels in turn, and saving in the lab's layout." },
-  { t: () => $("store_card"), h: "Saving on the board",
-    b: "The board writes sweeps and recordings itself, to a USB drive or a network share (the RDSS or any SMB share), so the page need not stay open. <b>Record</b> takes the raw data of the plotted signals. Each file and each sweep point carries the pressure and whether it was read from the gauge, held or typed." },
+  { t: () => $("store_card"), h: "Saving",
+    b: "<b>Save to</b> is where sweeps and recordings go; <b>Change…</b> picks a folder on the RDSS or another network share, a USB drive in the board, or this computer. On a share or a drive the board writes the files itself, so the page need not stay open. <b>Record</b> takes the raw data of the plotted signals. Each file and each sweep point carries the pressure and whether it was read from the gauge, held or typed." },
   { t: () => secOf("log"), h: "Log",
     b: "What the board did, and any problem, newest at the bottom." },
   { t: () => document.querySelector("nav.tabs"), h: "More to read",
@@ -3278,34 +3287,30 @@ function idb(mode, fn) {
     const r = indexedDB.open("levfb", 1);
     r.onupgradeneeded = () => r.result.createObjectStore("kv");
     r.onerror = () => rej(r.error);
-    r.onsuccess = () => { const tx = r.result.transaction("kv", mode), st = tx.objectStore("kv"), q = fn(st); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); };
+    r.onsuccess = () => {
+      try { const tx = r.result.transaction("kv", mode), st = tx.objectStore("kv"), q = fn(st); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }
+      catch (e) { rej(e); }                  // e.g. a handle that cannot be stored: say so rather than wait for ever
+    };
   });
 }
 async function saverRestore() {               // the folder chosen before (its permission is asked again on use)
-  try { const h = await idb("readonly", (st) => st.get("sweepdir")); if (h) { saver.dir = h; saverShow(); } } catch (e) { /* none */ }
+  try { const h = await idb("readonly", (st) => st.get("sweepdir")); if (h) saver.dir = h; } catch (e) { /* none */ }
   try { const o = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}"); $("sw_save").checked = !!o.save; $("sw_raw").checked = o.raw !== false; } catch (e) { /* defaults */ }
-  saverShow();
+  saverShow(); drvLoad();
 }
 function saverShow(msg) {
-  $("sw_folder").textContent = saver.dir ? saver.dir.name : fsOK() ? "no folder chosen" : "this browser: a .zip at the end";
+  stShow();
   if (msg !== undefined) $("sw_savest").textContent = msg;
 }
-for (const id of ["sw_save", "sw_raw"]) $(id).addEventListener("change", () => {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ save: $("sw_save").checked, raw: $("sw_raw").checked })); } catch (e) { /* private mode */ }
-});
-$("b_swfolder").onclick = async () => {
-  if (!fsOK()) {
-    alert(location.protocol === "https:"
-      ? "This browser cannot write to a folder (Firefox and Safari cannot; Chrome and Edge can).\n\nEach sweep is offered as one .zip of its folder when it ends."
-      : "Writing to a folder needs the https page: open " + location.href.replace(/^http:/, "https:") + "\n\nUntil then each sweep is offered as one .zip of its folder when it ends.");
-    return;
-  }
+const saverKeep = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ save: $("sw_save").checked, raw: $("sw_raw").checked })); } catch (e) { /* private mode */ } };
+async function pcPick() {                     // a folder on this computer (Chrome, Edge on the https page); false if cancelled
+  if (!fsOK()) return true;                   // other browsers: a .zip at the end
   try {
     saver.dir = await window.showDirectoryPicker({ id: "levfb-sweeps", mode: "readwrite" });
     try { await idb("readwrite", (st) => st.put(saver.dir, "sweepdir")); } catch (e) { /* not kept across reloads */ }
-    saverShow("");
-  } catch (e) { /* cancelled */ }
-};
+    return true;
+  } catch (e) { return false; }
+}
 async function saverPermission() {
   if (!saver.dir) return false;
   try {
@@ -3317,38 +3322,43 @@ async function saverPermission() {
 // ---- saving on a drive mounted on the board (the board writes; the page only chooses)
 let drvList = [];
 const drvSize = (b) => (b >= 2 ** 30 ? `${(b / 2 ** 30).toFixed(1)} GB` : `${(b / 2 ** 20).toFixed(0)} MB`);
-function drvSplit(root) {                      // a saved folder: which drive, and the folder on it
-  const d = drvList.filter((x) => x.mounted && (root === x.path || root.startsWith(x.path.replace(/\/$/, "") + "/"))).sort((a, b) => b.path.length - a.path.length)[0];
-  return d ? { drive: d.path, sub: root.slice(d.path.length).replace(/^\/+/, "") } : null;
+// ---- Save to: one place for sweeps and recordings. On the board (a share or a USB drive: the
+// board's own setting, S.save.root, and the board writes) or on this computer (this browser's
+// choice; the page writes). Change… opens the window that chooses it.
+const WHERE_KEY = "levfb.saveto";
+let where = (() => { try { return localStorage.getItem(WHERE_KEY) || ""; } catch (e) { return ""; } })();
+const whereNow = () => where || (S && S.save && S.save.root ? "board" : saver.dir ? "pc" : "board");
+const setWhere = (w) => { where = w; try { localStorage.setItem(WHERE_KEY, w); } catch (e) { /* private mode */ } };
+const isSmb = (x) => /^smb:/i.test(x || "");
+const under = (path, base) => { const a = isSmb(path) ? path.toLowerCase() : path, b = (isSmb(base) ? base.toLowerCase() : base).replace(/\/$/, ""); return a === b || a.startsWith(b + "/"); };
+const placeOf = (root) => drvList.filter((x) => x.mounted && x.path && under(root, x.path)).sort((a, b) => b.path.length - a.path.length)[0];
+const uncOf = (p) => isSmb(p) ? p.replace(/^smb:\/\//i, "\\\\").replace(/\//g, "\\") : p;
+const placeName = (d) => d.smb ? d.fs.replace(/^SMB, /, "").replace(/, READ-ONLY$/, "") : d.dev === "demo" ? "Demo drive" : `USB drive ${d.dev.replace(/^\/dev\//, "")}`;
+function rootName(root) {
+  const d = placeOf(root);
+  if (!d) return `${uncOf(root)} (${isSmb(root) ? "not connected" : "not mounted"})`;
+  return `${placeName(d)}: ${uncOf(root)}`;
+}
+function stShow() {                            // the Save to lines (Saving panel, Sweep panel)
+  const w = whereNow(), sv = (S && S.save) || {};
+  const t = w === "pc" ? (saver.dir ? `this computer: ${saver.dir.name}` : fsOK() ? "this computer: no folder chosen yet" : "this computer: each sweep as a .zip when it ends")
+    : sv.root ? rootName(sv.root) : "not chosen yet";
+  for (const e of document.querySelectorAll(".st_where")) e.textContent = t;
+  if (w === "board" && S && document.activeElement !== $("sw_save")) $("sw_save").checked = !!sv.on;
 }
 async function drvLoad() {
   try { drvList = (await api("/api/drives")).drives || []; } catch (e) { return; }
-  const sel = $("sw_drive"), keep = sel.value;
-  sel.innerHTML = drvList.length ? "" : `<option value="">none found: plug in a USB stick, then ↻</option>`;
-  for (const d of drvList) sel.insertAdjacentHTML("beforeend", d.smb ?
-    `<option value="${esc(d.path)}">${esc(d.path.replace(/^smb:\/\//, "\\\\").replace(/\//g, "\\"))} (${esc(d.fs)}${d.free !== null && d.free !== undefined ? `, ${drvSize(d.free)} free` : ""})</option>` : d.mounted ?
-    `<option value="${esc(d.path)}">${esc(d.path)} (${esc(d.fs)}, ${drvSize(d.free)} free)</option>` :
-    `<option value="dev:${esc(d.dev)}">${esc(d.dev)}, ${drvSize(d.total)}: not mounted</option>`);
-  const sv = (S && S.save) || {}, sp = sv.root ? drvSplit(sv.root) : null;
-  if (sp) { sel.value = sp.drive; if (document.activeElement !== $("sw_bsub")) $("sw_bsub").value = sp.sub; }
-  else if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
   drvShow();
-}
-function drvRoot() {
-  const v = $("sw_drive").value; if (!v || v.startsWith("dev:")) return "";
-  const sub = $("sw_bsub").value.trim().replace(/^\/+|\/+$/g, "");
-  return sub ? `${v.replace(/\/$/, "")}/${sub}` : v;
+  if (!$("st_modal").hidden) stPlaces();
 }
 function drvShow() {                           // the board's setting and how its saving is going
-  const v = $("sw_drive").value;
-  $("b_drv").textContent = v.startsWith("dev:") ? "Mount" : v.startsWith("smb:") ? "Disconnect" : "Eject"; $("b_drv").disabled = !v;
   if (!S) return;
+  stShow();
   const sv = S.save || {}, st = S.save_status || {};
-  if (document.activeElement !== $("sw_bsave")) $("sw_bsave").checked = !!sv.on;
   const base = (f) => (f || "").split("/").pop();
   const busy = st.folder && swAnyRunning();
-  let t = sv.on ? `Board's drive: saving sweeps in ${sv.root}` : "";
-  if (st.folder) t += `${t ? ". " : "Board's drive: "}${busy ? "now" : "last"}: ${base(st.folder)}, ${st.nraw || 0} raw traces (${drvSize(st.bytes || 0)})` +
+  let t = sv.on && whereNow() === "board" ? `Sweeps saved by the board in ${uncOf(sv.root)}` : "";
+  if (st.folder) t += `${t ? ". " : "The board: "}${busy ? "now" : "last"}: ${base(st.folder)}, ${st.nraw || 0} raw traces (${drvSize(st.bytes || 0)})` +
     (st.results ? `, results at ${new Date(st.results * 1000).toLocaleTimeString()}` : "") + (st.plots ? ", with plots" : "");
   if (st.low) t += ". The drive is nearly full: raw traces stopped";
   if (st.held) t += `. ${st.held} files (${drvSize(st.held_bytes || 0)}) are waiting: the drive does not answer, they are written again every 10 s`;
@@ -3360,18 +3370,115 @@ function drvShow() {                           // the board's setting and how it
   $("b_rec").disabled = recOn; $("b_recstop").disabled = !recOn;
   const sigs = recSignals();
   $("rec_what").textContent = sigs.length ? `${sigs.map((q) => q.toUpperCase()).join(" and ")} at ${(125 / rateDec()).toFixed(3).replace(/\.?0+$/, "")} MS/s` : "choose IN1, IN2, OUT1 or OUT2 as the Signal";
-  $("rec_st").textContent = r.folder ? `${recOn ? "Recording" : r.error ? "Recording failed" : "Recorded"} ${(r.done || 0).toFixed(1)} of ${r.seconds} s, ${r.files || 0} files: ${r.folder}${r.error ? ` (${r.error})` : ""}` : "";
+  $("rec_st").textContent = r.folder ? `${recOn ? "Recording" : r.error ? "Recording failed" : "Recorded"} ${(r.done || 0).toFixed(1)} of ${r.seconds} s, ${r.files || 0} files: ${uncOf(r.folder)}${r.error ? ` (${r.error})` : ""}` : "";
 }
-async function drvSend(on) {
-  try { await api("/api/save", { on, root: drvRoot(), raw: $("sw_raw").checked }); }
+async function saveSend(on, root) {            // the board's sweep saving: on or off, and where
+  try { await api("/api/save", { on, root: root ?? ((S && S.save) || {}).root ?? "", raw: $("sw_raw").checked }); }
   catch (e) { alert(e.message); }
   await load(false); drvShow();
 }
-$("sw_bsave").addEventListener("change", () => drvSend($("sw_bsave").checked));
-$("sw_drive").addEventListener("change", () => { drvShow(); if ($("sw_bsave").checked) drvSend(true); });
-$("sw_bsub").addEventListener("change", () => { if ($("sw_bsave").checked) drvSend(true); });
-$("sw_raw").addEventListener("change", () => { if ($("sw_bsave").checked) drvSend(true); });
-$("b_drvr").onclick = drvLoad;
+$("sw_save").addEventListener("change", async () => {
+  saverKeep();
+  if (whereNow() === "board") {
+    if ($("sw_save").checked && !((S.save || {}).root)) { $("sw_save").checked = false; return stOpen({ sweep: true }); }
+    await saveSend($("sw_save").checked);
+  } else if ($("sw_save").checked && fsOK() && !saver.dir && !(await pcPick())) { $("sw_save").checked = false; saverKeep(); }
+  stShow();
+});
+$("sw_raw").addEventListener("change", () => { saverKeep(); if (whereNow() === "board" && (S.save || {}).on) saveSend(true); });
+// the window that chooses: places (shares, USB drives, this computer), then a folder in one
+const stw = { place: null, path: "", intent: {} };
+const stMsg = (t) => { $("st_msg").textContent = t || ""; };
+async function stOpen(intent = {}) {
+  stw.intent = intent; stw.place = null; stw.path = ""; stMsg(intent.record ? "Choose where the recording goes (a share or a USB drive in the board)." : "");
+  $("st_browse").hidden = true; $("st_modal").hidden = false; $("st_places").innerHTML = "<span class=\"tiny\">looking…</span>";
+  await drvLoad();
+  const sv = (S && S.save) || {};
+  if (whereNow() === "pc" && !intent.record) stw.place = "pc";
+  else if (sv.root && placeOf(sv.root)) { stw.place = placeOf(sv.root); stw.path = sv.root; }
+  stPlaces();
+  if (stw.place && stw.place !== "pc") stBrowse(stw.path);
+}
+const stClose = () => { $("st_modal").hidden = true; };
+function stPlaces() {
+  const box = $("st_places"); box.innerHTML = "";
+  const add = (label, sub, sel, pick, btn) => {
+    const r = document.createElement("div"); r.className = "st_place" + (sel ? " on" : "");
+    const t = document.createElement("span"); t.innerHTML = `${esc(label)}${sub ? `<br><span class="tiny">${esc(sub)}</span>` : ""}`;
+    r.append(t); if (btn) r.append(btn);
+    r.onclick = (ev) => { if (ev.target.tagName !== "BUTTON" && pick) pick(); };
+    box.append(r);
+  };
+  const button = (txt, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "xs"; b.textContent = txt; b.onclick = fn; return b; };
+  const same = (d) => stw.place && stw.place !== "pc" && stw.place.path === d.path;
+  for (const d of drvList) {
+    if (d.smb) add(placeName(d), `${uncOf(d.path)}${d.free !== null && d.free !== undefined ? `, ${drvSize(d.free)} free` : ""}${d.readonly ? " · READ-ONLY: nothing can be saved there" : ""}`, same(d),
+      () => { if (d.readonly) return stMsg("That share is read-only for this user."); stw.place = d; stPlaces(); stBrowse(d.path); });
+    else if (d.mounted) add(placeName(d), `${d.path} (${d.fs.startsWith("(") ? "" : `${d.fs}, `}${drvSize(d.free)} free)`, same(d), () => { stw.place = d; stPlaces(); stBrowse(d.path); },
+      d.dev === "demo" ? null : button("Eject", async () => {
+        try { await api("/api/drive", { unmount: d.path }); stMsg(`${d.dev}: written out, it can be taken out`); } catch (e) { stMsg(e.message); }
+        if (same(d)) { stw.place = null; $("st_browse").hidden = true; }
+        await load(false); await drvLoad();
+      }));
+    else add(`USB drive ${d.dev.replace(/^\/dev\//, "")}`, `${drvSize(d.total)}, not mounted`, false, null, button("Mount", async () => {
+      try { const r = await api("/api/drive", { mount: d.dev }); await drvLoad(); const m = drvList.find((x) => x.path === r.path); if (m) { stw.place = m; stPlaces(); stBrowse(m.path); } }
+      catch (e) { stMsg(e.message); }
+    }));
+  }
+  if (!drvList.some((d) => d.mounted)) box.insertAdjacentHTML("beforeend", `<span class="tiny">No network share or USB drive on the board yet: connect the RDSS (below), or plug a USB stick into the board and press ↻.</span>`);
+  add("This computer", fsOK() ? "a folder you choose here; sweeps only, and keep the page open while they run"
+    : location.protocol !== "https:" ? "on this http page: each sweep as a .zip when it ends (the https page can write to a folder in Chrome and Edge); sweeps only"
+    : "this browser cannot write to a folder (Chrome and Edge can): each sweep as a .zip when it ends; sweeps only",
+    stw.place === "pc", () => { stw.place = "pc"; $("st_browse").hidden = true; stPlaces(); });
+  add("Connect the RDSS or another network share…", "", false, () => { stClose(); $("rd_box").open = true; $("rd_box").scrollIntoView({ block: "center" }); });
+  $("st_use").disabled = !stw.place;
+  $("st_use").textContent = stw.place === "pc" ? (fsOK() ? "Choose a folder here…" : "Use this computer") : "Save here";
+}
+async function stBrowse(path) {
+  const base = stw.place.path.replace(/\/$/, "");
+  stw.path = (path || base).replace(/\/$/, "");
+  if (!under(stw.path, base)) stw.path = base;
+  $("st_browse").hidden = false; $("st_path").textContent = uncOf(stw.path); $("st_list").innerHTML = "…";
+  let dirs = [];
+  try { dirs = (await api(`/api/ls?path=${encodeURIComponent(stw.path)}`)).dirs || []; }
+  catch (e) { $("st_list").textContent = e.message; return; }
+  const up = stw.path.length > base.length ? stw.path.slice(0, stw.path.lastIndexOf("/")) : null;
+  const items = (up ? [["↑ up", up]] : []).concat(dirs.map((d) => [`📁 ${d}`, `${stw.path}/${d}`]));
+  $("st_list").innerHTML = items.length ? "" : `<span class="tiny">no folders here: save here, or make one below</span>`;
+  for (const [t, to] of items) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "xs";
+    b.textContent = t; b.onclick = () => stBrowse(to); $("st_list").appendChild(b);
+  }
+}
+$("st_mk").onclick = async () => {
+  const n = $("st_new").value.trim();
+  if (!n || /[\\/:*?"<>|]/.test(n) || /^\.+$/.test(n)) return stMsg("A folder's name, without \\ / : * ? \" < > |");
+  try { await api("/api/mkdir", { path: `${stw.path}/${n}` }); $("st_new").value = ""; stMsg(""); await stBrowse(`${stw.path}/${n}`); }
+  catch (e) { stMsg(e.message); }
+};
+$("st_new").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("st_mk").onclick(); });
+$("st_use").onclick = async () => {
+  if (!stw.place) return;
+  if (stw.place === "pc") {
+    if (stw.intent.record) return stMsg("Recordings are written by the board: choose a network share or a USB drive in the board.");
+    if (!(await pcPick())) return;
+    setWhere("pc");
+    if ((S.save || {}).on) await saveSend(false);
+    if (stw.intent.sweep) { $("sw_save").checked = true; saverKeep(); }
+  } else {
+    const on = $("sw_save").checked || !!stw.intent.sweep;
+    try { await api("/api/save", { root: stw.path, on, raw: $("sw_raw").checked }); } catch (e) { return stMsg(e.message); }
+    setWhere("board");
+    if (on) { $("sw_save").checked = true; saverKeep(); }
+    await load(false);
+  }
+  stClose(); drvShow();
+};
+$("st_close").onclick = stClose;
+$("st_refresh").onclick = drvLoad;
+$("st_modal").addEventListener("click", (ev) => { if (ev.target === $("st_modal")) stClose(); });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") stClose(); });
+for (const b of document.querySelectorAll(".st_change")) b.onclick = () => stOpen();
 const recSignals = () => [...new Set([$("src").value, $("src2").value].filter((q) => /^(in|out)[12]$/.test(q)))];
 // ---- network shares: several at once, each with its own sign-in; saved ones encrypted on the board
 function sharesShow() {
@@ -3403,28 +3510,28 @@ function sharesShow() {
   $("rd_rem").disabled = sh.vault !== "open"; $("rd_rem_l").style.opacity = sh.vault === "open" ? "" : ".5";
   const rdss = $("rd_preset").value === "rdss";
   $("rd_server_l").hidden = rdss; $("rd_domain").placeholder = rdss ? "ad.ucl.ac.uk" : "optional";
-  for (const [id, k] of [["rd_share", "share"], ["rd_user", "user"], ["rd_subdir", "subdir"]])
+  for (const [id, k] of [["rd_share", "share"], ["rd_user", "user"]])
     if (rc[k] && document.activeElement !== $(id) && !$(id).dataset.edited && !$(id).value) $(id).value = rc[k];
   $("rd_st").textContent = sh.error || "";
 }
-for (const id of ["rd_server", "rd_share", "rd_domain", "rd_user", "rd_subdir", "rd_label"]) $(id).addEventListener("input", () => { $(id).dataset.edited = "1"; });
+for (const id of ["rd_server", "rd_share", "rd_domain", "rd_user", "rd_label"]) $(id).addEventListener("input", () => { $(id).dataset.edited = "1"; });
 $("rd_preset").addEventListener("change", () => {
   const rdss = $("rd_preset").value === "rdss";
   $("rd_domain").value = rdss ? "ad.ucl.ac.uk" : ""; if (!rdss && !$("rd_server").dataset.edited) $("rd_server").value = "";
   sharesShow();
 });
-async function shConnected(root) {
+async function shConnected(root) {               // the first place to save: this share, until another is chosen
   await drvLoad();
-  if (root) { $("sw_drive").value = root; drvShow(); if ($("sw_bsave").checked) drvSend(true); }
+  if (root && !((S.save || {}).root) && where !== "pc") await saveSend(false, root);
 }
 $("b_rdc").onclick = async () => {
   $("b_rdc").disabled = true; $("rd_st").textContent = "connecting…";
   try {
     const r = await api("/api/shares", { preset: $("rd_preset").value, server: $("rd_server").value, share: $("rd_share").value,
-      subdir: $("rd_subdir").value, domain: $("rd_domain").value, user: $("rd_user").value, password: $("rd_pw").value,
+      domain: $("rd_domain").value, user: $("rd_user").value, password: $("rd_pw").value,
       label: $("rd_label").value, remember: $("rd_rem").checked && !$("rd_rem").disabled });
     $("rd_pw").value = ""; $("rd_label").value = "";
-    for (const id of ["rd_server", "rd_share", "rd_domain", "rd_user", "rd_subdir", "rd_label"]) delete $(id).dataset.edited;
+    for (const id of ["rd_server", "rd_share", "rd_domain", "rd_user", "rd_label"]) delete $(id).dataset.edited;
     await shConnected(r.root);
   } catch (e) { alert(e.message); }
   $("b_rdc").disabled = false; await load(false); drvShow();
@@ -3491,63 +3598,25 @@ $("b_acnew").onclick = async () => {
     $("ac_label").value = ""; await load(false); accessShow();
   } catch (e) { alert(e.message); }
 };
-// choosing a folder on the drive
-let brPath = "";
-async function brShow(path) {
-  const root = $("sw_drive").value; if (!root || root.startsWith("dev:")) return alert("Choose a drive (or connect the RDSS) first.");
-  brPath = path.replace(/^\/+|\/+$/g, "");
-  const full = brPath ? `${root.replace(/\/$/, "")}/${brPath}` : root;
-  $("drv_browse").hidden = false; $("drv_bpath").textContent = full; $("drv_blist").innerHTML = "…";
-  let dirs = [];
-  try { dirs = (await api(`/api/ls?path=${encodeURIComponent(full)}`)).dirs || []; }
-  catch (e) { $("drv_blist").textContent = e.message; return; }
-  const items = (brPath ? [[".. (up)", brPath.split("/").slice(0, -1).join("/")]] : []).concat(dirs.map((d) => [d, brPath ? `${brPath}/${d}` : d]));
-  $("drv_blist").innerHTML = items.length ? "" : `<span class="tiny">no folders here: type a new one's name above to make it</span>`;
-  for (const [t, to] of items) {
-    const b = document.createElement("button"); b.type = "button"; b.className = "xs"; b.style.textAlign = "left";
-    b.textContent = t; b.onclick = () => brShow(to); $("drv_blist").appendChild(b);
-  }
-}
-$("b_browse").onclick = () => ($("drv_browse").hidden ? brShow($("sw_bsub").value.trim()).catch(() => brShow("")) : ($("drv_browse").hidden = true));
-$("b_bclose").onclick = () => { $("drv_browse").hidden = true; };
-$("b_buse").onclick = () => { $("sw_bsub").value = brPath; $("drv_browse").hidden = true; if ($("sw_bsave").checked) drvSend(true); };
 $("b_rec").onclick = async () => {
-  const sigs = recSignals(), root = drvRoot();
+  const sigs = recSignals(), root = ((S && S.save) || {}).root;
   if (!sigs.length) return alert("Record takes IN1, IN2, OUT1 or OUT2: choose one as the Signal (and a second in “and”, to record both together).");
-  if (!root) return alert("Choose a drive on the board, or connect the RDSS, first.");
+  if (whereNow() === "pc" || !root) return stOpen({ record: true });
   try { await api("/api/record", { srcs: sigs, seconds: +$("rec_s").value, dec: rateDec(), root, name: $("rec_name").value }); }
   catch (e) { alert(e.message); }
   await load(false); drvShow();
 };
 $("b_recstop").onclick = async () => { try { await api("/api/record", { stop: true }); } catch (e) { alert(e.message); } };
 for (const id of ["src", "src2", "rate"]) $(id).addEventListener("change", () => { if (S) drvShow(); });
-$("b_drv").onclick = async () => {
-  const v = $("sw_drive").value; if (!v) return;
-  $("b_drv").disabled = true;
-  try {
-    if (v.startsWith("dev:")) {
-      const r = await api("/api/drive", { mount: v.slice(4) });
-      await drvLoad(); if (r.path) $("sw_drive").value = r.path;
-    } else {
-      if (v.startsWith("smb:")) {
-        const c = ((S.shares || {}).connected || []).find((x) => v.toLowerCase().startsWith(`smb://${x.server}/${x.share}`.toLowerCase()));
-        if (c) await shDisconnect(c.cid, c.label); drvShow(); return;
-      }
-      await api("/api/drive", { unmount: v });
-      await load(false); await drvLoad();
-    }
-  } catch (e) { alert(e.message); }
-  drvShow();
-};
 $("sw_more").addEventListener("toggle", () => { if ($("sw_more").open) drvLoad(); });
 setInterval(() => { if (S && ((S.record || {}).running || !drvList.length)) drvLoad(); }, 10000);   // free space while recording; a stick plugged in
 
 // before the sweep starts (in the click, so the browser may ask for the folder's permission)
 async function saverPrepare(kind) {
-  if (!$("sw_save").checked) return null;
+  if (!$("sw_save").checked || whereNow() !== "pc") return null;   // on the board: the board saves it
   let toDir = false;
   if (fsOK()) {
-    if (!saver.dir) { await $("b_swfolder").onclick(); }
+    if (!saver.dir) await pcPick();
     toDir = await saverPermission();
     if (!toDir && !confirm("No folder to write to. Keep the sweep's files and offer them as a .zip at the end instead?")) return null;
   }

@@ -68,6 +68,32 @@ the converters and actuators, which the calibration measures with the test tone.
 * Demo: `POST /api/demo {"mode": 0, "f": 121000}` moves a simulated mode, to try tracking
   and follow without hardware.
 
+## 1.5.0: one place to save (21 December 2026)
+
+- **Save to** replaces the folder fields: one line, in the Saving panel (was *Saving on the board*)
+  and in the Sweep panel's More, says where sweeps and recordings go. **Change…** opens a window
+  listing the connected network shares (the RDSS), the USB drives in the board (Mount and Eject
+  are there too) and this computer; choose one, then a folder in it (or make one), and
+  **Save here**. Each sweep or recording gets its own folder inside, as before.
+- Sweeps save to the RDSS from the Sweep panel: tick **save sweeps** with Save to on a share or a
+  USB drive and the board writes them (the page need not stay open); with Save to on this
+  computer the page writes them, as before (Chrome and Edge into the folder, other browsers a .zip).
+  The separate *save sweeps there* box in the old board panel is gone.
+- Gone: the drive's *Folder on it* field and its Browse, the network share's *Folder (optional)*
+  and the sweep's *Folder on this computer*. Recordings need a share or a USB drive: with Save to on
+  this computer, Record opens the window to choose one.
+- `POST /api/mkdir {"path": …}` makes a folder on a mounted drive or a connected share (never the SD
+  card), for the window's Make folder.
+
+## 1.4.1: faster live view of two signals (16 December 2026)
+
+- Two inputs or outputs shown together (IN1 and IN2, say) now record the next capture while the
+  last is computed and sent, as one signal already did: a frame costs the longer of the two
+  rather than their sum. In a test with 67 ms captures and 40 ms of other work per frame, two
+  signals went from 9 to 14 frames/s (the capture alone allows 15). A sweep still takes the
+  capture as soon as it needs it.
+- `board/test_live_rate.py` checks this with registers whose capture takes real time.
+
 ## 1.4.0: phones and tablets (15 December 2026)
 
 - Below 1100 px wide (tablets in portrait) the plot and the channel table come first, full width,

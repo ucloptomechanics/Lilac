@@ -1352,6 +1352,15 @@ class Controller:
                       if sv["on"] else "sweeps no longer saved on the board's drive")
             self._save()
 
+    def mkdir(self, p):
+        """Make a folder to save in (the Save to window): on a mounted drive or a connected share,
+        never the board's SD card. path: the new folder's full path."""
+        import drivesave
+        path = str(p.get("path") or "").strip().rstrip("/")
+        if any(part in (".", "..") for part in path.split("/")[1:]) or "\\" in path:
+            raise ValueError("a folder's path, without . or .. parts")
+        return drivesave.check_root(path, demo=self.sim is not None)
+
     def _recording(self):
         t = getattr(self, "_rec_thread", None)
         return t is not None and t.is_alive()
@@ -2544,7 +2553,7 @@ class Controller:
                 n = min(int(seconds * fs_hw) + 200, 4_000_000)
                 with self._view_lock():
                     fast, _ = self.b.capture_raw(n_fast=n, n_stream=4, dec=hw, sources=tuple(self.FAST[q] for q in srcs),
-                                                 prefetch=False)
+                                                 prefetch=not self._sweep_running())   # the next one records meanwhile
                 shift = max(0, math.ceil(math.log2(hw)) - 2)
                 out = []
                 for i, q in enumerate(srcs):
@@ -2952,6 +2961,8 @@ def make_handler(ctl):
                     return self._send(200, {"ok": True, "folder": ctl.record(p)})
                 elif u.path == "/api/drive":
                     return self._send(200, {"ok": True, "path": ctl.drive(p)})
+                elif u.path == "/api/mkdir":
+                    return self._send(200, {"ok": True, "path": ctl.mkdir(p)})
                 elif u.path == "/api/calibrate":
                     return self._send(200, {"ok": True, "result": ctl.calibrate(p)})
                 else:
