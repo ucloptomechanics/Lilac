@@ -429,7 +429,8 @@
       <button class="lv2" id="b_axes">Axes: log, auto</button>
       <button id="b_sdata" title="What the plot shows now (spectrum with its reference, or the time trace), as a table">Save data</button>
       <button id="b_splot" title="The plot as a picture">Save plot</button>
-      <span id="sinfo" style="margin-left:auto; color:var(--mute); font-family:var(--mono); font-size:12px"></span>
+      <span id="sinfo" role="button" tabindex="0" title="Click for each frame's timings" style="margin-left:auto; color:var(--mute); font-family:var(--mono); font-size:12px; cursor:pointer"></span>
+      <div id="tinfo" hidden style="flex-basis:100%; font-family:var(--mono); font-size:11.5px; color:var(--ink2); white-space:pre-wrap"></div>
       <button type="button" class="xs" id="b_vw" hidden title="Other pages showing the live view: each makes the board capture and compute frames of its own (pages showing the same thing share them). Stop theirs to give this page the board's whole time; Start there resumes it."></button>
     </div>
     <div class="axes lv2" id="axes">
@@ -1296,7 +1297,8 @@ $("b_sync").onclick = () => load(true);
 async function poll() {                      // other windows' changes: offer Sync
   if (shuttingDown || quiet) return;
   try {
-    const d = await api("/api/state");
+    const tp0 = performance.now(), d = await api("/api/state"), tp1 = performance.now();
+    setTimeout(() => { syncT = { at: tp1, req: tp1 - tp0, page: performance.now() - tp1, board: d.state_ms }; }, 0);
     if (S && typeof d.rev === "number" && typeof S.rev === "number" && d.rev < S.rev) return;   // older than what the page has (an Apply's reload came first)
     if (d.rev !== myRev) $("b_sync").classList.add("attention");
     // the board's settings as they are now (another window, a sweep, the pressure may have changed
@@ -1418,6 +1420,31 @@ function resLabels() {                       // the bin width each Resolution gi
   for (const o of $("res").options) { const t = `${{ 4096: "fast", 16384: "fine", 65536: "finest" }[o.value]} (${hz(fs / +o.value)})`; if (o.textContent !== t) o.textContent = t; }
 }
 const frames = [];
+// each frame's timings, shown under the bar when the frame rate is clicked: where a frame's time goes,
+// over the last 10 s (median and worst), and the syncs (the page asking the board for its state)
+let syncT = null, tfOn = false;
+const tfLog = [];
+function tfShow(fps, ms, net, draw, info) {
+  const now = performance.now();
+  tfLog.push({ t: now, fps, acq: ms.acquire, sig: ms.span, comp: ms.compute, tr: Math.max(0, net - ms.acquire - ms.compute), draw, sh: !!info.shared,
+    sync: syncT && now - syncT.at < (net + draw + 50) });
+  while (tfLog.length && now - tfLog[0].t > 10000) tfLog.shift();
+  if (!tfOn) return;
+  const med = (k) => { const v = tfLog.map((q) => q[k]).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
+  const max = (k) => Math.max(...tfLog.map((q) => q[k]));
+  const f = (k) => `${med(k).toFixed(0)} (${max(k).toFixed(0)})`;
+  const ws = tfLog.filter((q) => q.sync), wo = tfLog.filter((q) => !q.sync);
+  const tot = (a) => { if (!a.length) return "–"; const v = a.map((q) => q.acq + q.comp + q.tr + q.draw).sort((x, y) => x - y); return `${v[Math.floor(v.length / 2)].toFixed(0)} ms`; };
+  $("tinfo").textContent =
+    `last 10 s, median (worst) ms: acquire ${f("acq")} of which ${med("sig").toFixed(0)} signal · compute ${f("comp")} on the board · ` +
+    `transfer ${f("tr")} · draw ${f("draw")} in the browser · ${Math.min(...tfLog.filter((q) => q.fps > 0).map((q) => q.fps)).toFixed(1)}–${Math.max(...tfLog.map((q) => q.fps)).toFixed(1)} fps\n` +
+    `a frame with a sync in it ${tot(ws)}, without ${tot(wo)}` +
+    (syncT ? ` · last sync: ${syncT.board !== undefined ? `board ${syncT.board} ms, ` : ""}request ${syncT.req.toFixed(0)} ms, page ${syncT.page.toFixed(0)} ms` : "") +
+    (tfLog.some((q) => q.sh) ? " · some frames shared with another page" : "");
+}
+$("sinfo").onclick = () => { tfOn = !tfOn; $("tinfo").hidden = !tfOn; if (!tfOn) $("tinfo").textContent = ""; };
+$("sinfo").onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); $("sinfo").onclick(); } };
+
 // this page's id (one per tab): the board tells pages apart, shares frames between those showing
 // the same thing, and can stop another page's live view (it then says so; Start resumes it)
 const PAGE_ID = (() => { try { let v = sessionStorage.getItem("lilac.page"); if (!v) { v = Math.random().toString(36).slice(2, 12); sessionStorage.setItem("lilac.page", v); } return v; } catch (e) { return Math.random().toString(36).slice(2, 12); } })();
@@ -1494,6 +1521,7 @@ async function loop() {
       const fps = frames.length > 1 ? (frames.length - 1) / ((frames.at(-1) - frames[0]) / 1000) : 0;
       const ms = info.ms;
       $("sinfo").textContent = `${fps.toFixed(1)} fps (capture limit ${(1000 / Math.max(ms.span, 1)).toFixed(1)})` + (info.viewers > 1 ? ` · ${info.viewers} pages live` : "");
+      tfShow(fps, ms, t1 - t0, t2 - t1, info);
       $("sinfo").title = `last frame: acquire ${ms.acquire} ms (of which ${ms.span} ms of signal), compute ${ms.compute} ms on the board, ` +
         (info.shared ? "made for another page showing the same (shared), " : "") +
         `transfer ${Math.max(0, t1 - t0 - ms.acquire - ms.compute).toFixed(0)} ms, draw ${(t2 - t1).toFixed(0)} ms in the browser` +

@@ -541,6 +541,7 @@ class Controller:
             return data, info
 
     def full_state(self):
+        t_state = time.perf_counter()
         ok = self.fpga_ok()
         st = json.loads(json.dumps({k: ({kk: vv for kk, vv in v.items() if kk != "sweeps"} if k.endswith("_plan") and isinstance(v, dict) else v)
                                     for k, v in self.state.items() if k != "sweep_history"}))
@@ -550,6 +551,7 @@ class Controller:
         st["fpga"] = dict(ok=ok, id=None if self._fpga["id"] is None else f"0x{self._fpga['id']:08x}")
         st["save_status"] = dict(self.writer.status)
         st["viewers"] = self._viewers_now()
+        st["state_ms"] = round(1e3 * (time.perf_counter() - t_state), 1)   # the board's time to make this (so far)
         import drivesave
         import importlib.util
         import auth
@@ -2789,6 +2791,12 @@ tryIt();
 
 def make_handler(ctl):
     class H(BaseHTTPRequestHandler):
+        # connections kept open between requests (each frame and sync used to open a new one, with
+        # a whole TLS handshake on the board's processor); an idle one is closed after a minute
+        protocol_version = "HTTP/1.1"
+        timeout = 60
+        disable_nagle_algorithm = True                  # headers and body leave at once (no 40 ms stall per request)
+
         def log_message(self, *a):
             pass
 
@@ -2941,10 +2949,13 @@ def make_handler(ctl):
 
         def do_POST(self):
             u = urlparse(self.path)
+            # the body read first, whatever the answer: on a kept-open connection an unread body
+            # would be taken for the next request
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0) or 0))
             if self._gate(u):
                 return
             try:
-                p = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+                p = json.loads(body or b"{}")
                 if u.path == "/api/login":
                     import auth
                     ip = self.client_address[0]

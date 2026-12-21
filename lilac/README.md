@@ -68,6 +68,18 @@ the converters and actuators, which the calibration measures with the test tone.
 * Demo: `POST /api/demo {"mode": 0, "f": 121000}` moves a simulated mode, to try tracking
   and follow without hardware.
 
+## 1.7.1: connections kept open; the frame's timings on a click (21 December 2026)
+
+- The board now keeps each browser's connection open between requests (HTTP/1.1): every live
+  frame and every sync (the page asking for the board's state, every 1.5 s) used to open a new
+  connection, on https with a whole TLS handshake (an RSA signature) on the board's processor.
+  Headers and body leave together (no 40 ms wait per request); an idle connection closes after a
+  minute. A request's body is read before the login check, so a refused one cannot upset the next.
+- **Click the frame rate** for each frame's timings over the last 10 s (median and worst): acquire
+  (and how much of it is the signal), compute on the board, transfer, draw in the browser, the
+  frame rate's range, frames with a sync in them against those without, and the last sync's times
+  (on the board, the request, the page). The hover text could not be read while the rate changed.
+
 ## 1.7.0: level cursors, the time trace's own axes, harmonics and sidebands (21 December 2026)
 
 - **Level cursors**: Shift + click places a horizontal cursor (two per plot) on the spectrum and on
