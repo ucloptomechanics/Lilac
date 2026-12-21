@@ -81,7 +81,9 @@
   .tabhead { display:flex; align-items:center; gap:6px; padding:6px 14px 0; border-top:1px solid var(--line); }
   .tabhead + .tablewrap { border-top:none; }
   .tabhead.folded + .tablewrap { display:none; }
-  .plotbox { position:relative; display:flex; flex-direction:column; min-height:0; }
+  .plotbox { position:relative; display:flex; flex-direction:column; min-height:110px; }
+  .plotbox > canvas { min-height:0; }            /* the box sets the size: a canvas never spills under the next plot */
+  figure.both { min-height:380px; }
   #box_tr { margin-bottom:10px; }
   .cam { position:absolute; top:2px; right:2px; padding:2px 5px; line-height:0; border-color:var(--line); color:var(--mute); background:var(--bg); opacity:.75; z-index:2; }
   .cam:hover { opacity:1; color:var(--ink); }
@@ -431,6 +433,7 @@
       <button type="button" class="xs" id="b_vw" hidden title="Other pages showing the live view: each makes the board capture and compute frames of its own (pages showing the same thing share them). Stop theirs to give this page the board's whole time; Start there resumes it."></button>
     </div>
     <div class="axes lv2" id="axes">
+      <span class="small" style="font-weight:600">Spectrum</span>
       <label>x <select id="xs"><option value="lin">linear</option><option value="log">log</option></select></label>
       <label class="check"><input id="xauto" type="checkbox" checked> auto</label>
       <label>from <input id="xmin" type="number" value="0"> to <input id="xmax" type="number" value="1000"> kHz</label>
@@ -438,6 +441,13 @@
       <select id="yu"><option value="V">V/√Hz</option><option value="LSB">LSB/√Hz</option></select>
       <label class="check"><input id="yauto" type="checkbox" checked> auto</label>
       <label>from <input id="ymin" type="text" value="1e-8"> to <input id="ymax" type="text" value="1e-3"></label>
+      <span style="flex-basis:100%; height:0"></span>
+      <span class="small" style="font-weight:600">Time trace</span>
+      <label class="check" title="The whole capture"><input id="t_xauto" type="checkbox" checked> auto</label>
+      <label>time from <input id="t_x0" type="number" value="0" step="any"> to <input id="t_x1" type="number" value="50" step="any"> ms</label>
+      <label class="check"><input id="t_yauto" type="checkbox" checked> auto</label>
+      <label>level from <input id="t_y0" type="text" value="-1"> to <input id="t_y1" type="text" value="1"> <span class="t_yu">V</span></label>
+      <label class="check" title="Draw each trace about zero (its mean taken off): small signals on a large DC level"><input id="t_ac" type="checkbox"> remove the mean (AC)</label>
       <span style="flex-basis:100%; height:0"></span>
       <label class="lv3">Ignore a range from <input id="ig_a" type="number"> to <input id="ig_b" type="number"> kHz</label>
       <button id="b_ig" class="sm lv3">Ignore range</button>
@@ -451,15 +461,16 @@
       <div class="plotbox" style="flex:3 1 0"><canvas id="c"></canvas><button class="cam" type="button" data-cam="c" title="Save this plot as a picture (PNG)" aria-label="Save this plot as a picture"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div></figure>
     <div class="below">
       <section class="pk lv2" id="sec_pk">
-        <div class="hd"><button class="xs fold" data-fold="pk" title="Show or hide the list" aria-label="Fold the peaks list">▾</button><h2>Peaks</h2><span class="info"><button type="button" class="ibtn" aria-label="About the peaks list" aria-expanded="false">i</button><span class="itext" hidden><b>Find peaks</b> lists the peaks that stand at least the <b>Peak threshold</b> above the spectrum around them, within the plotted range. The list stays as it is until you press it again, so it is easy to click; tick <b>live</b> to refresh it every 2 s.<br><br>Press a label (<b>x</b>, <b>y</b>, <b>z</b>…) to give that channel the peak's frequency; <b>ignore</b> hides a line that is not the particle (pick-up, electronics). Labelled peaks are tracked as they move.</span></span>
+        <div class="hd"><button class="xs fold" data-fold="pk" title="Show or hide the list" aria-label="Fold the peaks list">▾</button><h2>Peaks</h2><span class="info"><button type="button" class="ibtn" aria-label="About the peaks list" aria-expanded="false">i</button><span class="itext" hidden><b>Find peaks</b> lists the peaks that stand at least the <b>Peak threshold</b> above the spectrum around them, within the plotted range. The list stays as it is until you press it again, so it is easy to click; tick <b>live</b> to refresh it every 2 s.<br><br>Press a label (<b>x</b>, <b>y</b>, <b>z</b>…) to give that channel the peak's frequency; <b>ignore</b> hides a line that is not the particle (pick-up, electronics). Labelled peaks are tracked as they move.<br><br><b>Harmonics and sidebands</b>: once modes are labelled, a peak at twice or three times a labelled mode's frequency (2x, 3x), or at the sum or difference of two (x+z, z−x: sidebands of one mode by another), is marked so, in the list and over the plot: a nonlinearity (of the detection, the trap or the feedback), not a mode of its own.</span></span>
           <button class="sm" id="b_peaks" title="Find the peaks in the spectrum now; the list stays put until you press it again">Find peaks</button>
           <label class="check small"><input id="pk_live" type="checkbox"> live (every 2 s)</label>
           <span class="tiny" id="pk_info"></span></div>
         <div class="scroll"><table class="pk" id="peaks"></table></div>
       </section>
       <section class="cu lv2" id="sec_cu">
-        <div class="hd"><button class="xs fold" data-fold="cu" title="Show or hide the table" aria-label="Fold the cursors table">▾</button><h2>Cursors</h2><span class="info"><button type="button" class="ibtn" aria-label="About the cursors" aria-expanded="false">i</button><span class="itext" hidden>Click the spectrum to place up to three cursors (A, B, C); drag one to move it; double-click it, or ✕ in the table, to remove it. B and C are given relative to A, in kHz and dB. They are kept in this browser.</span></span><button class="xs" id="b_curclr">Clear</button></div>
+        <div class="hd"><button class="xs fold" data-fold="cu" title="Show or hide the table" aria-label="Fold the cursors table">▾</button><h2>Cursors</h2><span class="info"><button type="button" class="ibtn" aria-label="About the cursors" aria-expanded="false">i</button><span class="itext" hidden>Click the spectrum to place up to three cursors (A, B, C); drag one to move it; double-click it, or ✕ in the table, to remove it. B and C are given relative to A, in kHz and dB. <b>Shift + click</b> places a level cursor (two per plot, 1 and 2; 2 is given relative to 1). On the time trace, a click places a time cursor (t1, t2: the time between them and its inverse), Shift + click a level cursor. They are kept in this browser.</span></span><button class="xs" id="b_curclr">Clear</button></div>
         <table class="cu" id="cursors"></table>
+        <table class="cu" id="cursors_tr"></table>
       </section>
     </div>
     <div class="tabhead" id="tabhead"><button class="xs fold" type="button" aria-label="Fold the channels table">▾</button><h2>Channels</h2></div>
@@ -629,7 +640,7 @@
       <li><b>Sample rate</b> sets the span: 2.0 MS/s (to 1 MHz) by default, up to 15.6 MS/s (to 7.8 MHz) for high modes, or down to 7.6 kS/s (to 3 kHz) for finer bins on low ones. From 488 kS/s down an anti-alias filter removes everything above the span, so the top fifth of Nyquist is not shown; the faster rates are unfiltered, so a strong signal above the span folds back into it. A labelled mode above the span is named in an orange note, with where it folds to, and its temperature pauses. Resolution gives the bin width at the rate chosen, and Time per spectrum is lengthened when one segment needs longer. Stages inside a channel come from the stream, at 1.95 MS/s at most.</li>
       <li>Press <b>Find peaks</b> in the Peaks panel under the plot. The list stays as it is until you press it again (tick <b>live</b> to refresh it every 2 s). Narrow lines that are not the particle (pick-up, electronics): <b>ignore</b>, or ignore a whole range under Axes.</li>
       <li>In each mode's row of the list, press the label it should take (<b>x</b>, <b>y</b>, <b>z</b>…): its frequency goes into that channel's row. Give the rows meaningful labels; the labels mark the peaks on the spectrum and are tracked as they move.</li>
-      <li><b>Cursors</b>: click the spectrum to place up to three; their frequencies and levels, and their differences from A, are in the Cursors table.</li>
+      <li><b>Cursors</b>: click the spectrum to place up to three; their frequencies and levels, and their differences from A, are in the Cursors table. Shift + click places a level cursor (two per plot). On the time trace, a click places a time cursor, Shift + click a level one; drag the trace to move along it, the wheel zooms its time (Shift + wheel its level), and Axes holds its range and <i>remove the mean</i>.</li>
       <li>Close modes: the Order menu chooses the channel's low-pass (two stages by default; Butterworth separates close modes best), and up to two notches remove neighbouring modes, each on its own side of f0 (More, or auto). The <b>Filters and tuning</b> tab explains each choice.</li>
     </ul>
     <h3>3. Calibrate each mode (feedback off)</h3>
@@ -1398,7 +1409,7 @@ function toUnitOf(unit) {                    // V or LSB per unit of the data
 }
 const plotReset = () => { ring = []; avg = null; trace = null; span = null; ring2 = []; avg2 = null; trace2 = null; traceB = null; traceB2 = null; };
 const srcLabel = (id) => { const o = $(id).selectedOptions[0]; return o ? o.textContent : $(id).value; };
-const showBoth = () => { $("box_tr").hidden = $("view").value !== "both"; };
+const showBoth = () => { $("box_tr").hidden = $("view").value !== "both"; $("box_tr").parentElement.classList.toggle("both", $("view").value === "both"); };
 for (const id of ["view", "src", "src2", "res", "tper", "rate"]) $(id).addEventListener("change", () => { plotReset(); showBoth(); resLabels(); spanWarn(); });
 const rateDec = () => +$("rate").value || 62;
 function resLabels() {                       // the bin width each Resolution gives at the rate chosen
@@ -1537,6 +1548,10 @@ function fmtFreq(f) {                          // 0, 250 Hz, 2.5 kHz, 10 kHz, 1.
   const [v, u] = f >= 1e6 ? [f / 1e6, " MHz"] : f >= 1e3 ? [f / 1e3, " kHz"] : [f, " Hz"];
   return +v.toPrecision(6) + u;
 }
+// the time trace's cursors (time t1, t2 in s; levels 1, 2 in the data's own unit) and how each
+// canvas drew it (for the mouse)
+const trCur = (() => { try { const o = JSON.parse(localStorage.getItem("levfb.levels") || "{}"); return { t: (o.t || []).slice(0, 2), y: (o.tr || []).slice(0, 2) }; } catch (e) { return { t: [], y: [] }; } })();
+const trViews = new Map();
 function drawTrace(c, list) {
   c = c || $("c"); list = (list || [trace, trace2]).filter((z) => z && z.y && z.y.length);
   if (!list.length) return;
@@ -1544,16 +1559,24 @@ function drawTrace(c, list) {
   c.width = w * rr; c.height = h * rr;
   const ctx = c.getContext("2d"); ctx.setTransform(rr, 0, 0, rr, 0, 0); ctx.clearRect(0, 0, w, h);
   const T = Math.max(...list.map((z) => z.y.length * z.dt));
+  // the time shown: the whole capture, or the range set in Axes (or by the wheel and dragging)
+  let x0 = 0, x1 = T;
+  if (!$("t_xauto").checked) { const a = +$("t_x0").value / 1e3, b = +$("t_x1").value / 1e3; if (b > a) { x0 = a; x1 = b; } }
+  const ac = $("t_ac").checked, means = list.map((z) => { if (!ac) return 0; let m = 0; for (let i = 0; i < z.y.length; i++) m += z.y[i]; return m / z.y.length; });
   let lo = Infinity, hi = -Infinity;
-  for (const z of list) { const u = toUnitOf(z.unit); for (let i = 0; i < z.y.length; i++) { const v = z.y[i] * u; if (v < lo) lo = v; if (v > hi) hi = v; } }
+  list.forEach((z, j) => {
+    const u = toUnitOf(z.unit), i0 = Math.max(0, Math.floor(x0 / z.dt)), i1 = Math.min(z.y.length - 1, Math.ceil(x1 / z.dt));
+    for (let i = i0; i <= i1; i++) { const v = (z.y[i] - means[j]) * u; if (v < lo) lo = v; if (v > hi) hi = v; }
+  });
   if (!(hi > lo)) { hi = lo + 1; lo -= 1; }
-  const padv = 0.05 * (hi - lo); lo -= padv; hi += padv;
-  const pad = pfx(64), TOP = pfx(list.length > 1 ? 26 : 14), BOT = pfx(22), X = (t) => pad + t / T * (w - pad - 12), Y = (v) => h - BOT - (v - lo) / (hi - lo) * (h - BOT - TOP);
+  if ($("t_yauto").checked) { const padv = 0.05 * (hi - lo); lo -= padv; hi += padv; }
+  else { const a = parseFloat($("t_y0").value), b = parseFloat($("t_y1").value); if (b > a) { lo = a; hi = b; } }
+  const pad = pfx(64), TOP = pfx(list.length > 1 ? 26 : 14), BOT = pfx(22), X = (t) => pad + (t - x0) / (x1 - x0) * (w - pad - 12), Y = (v) => h - BOT - (v - lo) / (hi - lo) * (h - BOT - TOP);
   const MONO = `${pfx(11)}px 'IBM Plex Mono', ui-monospace, monospace`;
   ctx.font = MONO; ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--mute");
-  const tu = T < 2e-3 ? [1e6, "µs"] : T < 2 ? [1e3, "ms"] : [1, "s"];
+  const sp = x1 - x0, tu = Math.max(Math.abs(x0), Math.abs(x1)) < 2e-3 || sp < 2e-4 ? [1e6, "µs"] : Math.max(Math.abs(x0), Math.abs(x1)) < 2 ? [1e3, "ms"] : [1, "s"];
   for (let i = 0; i <= 5; i++) {
-    const t = T * i / 5, lab = +(t * tu[0]).toPrecision(3) + " " + tu[1], tw = ctx.measureText(lab).width;
+    const t = x0 + sp * i / 5, lab = +(t * tu[0]).toPrecision(4) + " " + tu[1], tw = ctx.measureText(lab).width;
     ctx.beginPath(); ctx.moveTo(X(t), TOP); ctx.lineTo(X(t), h - BOT); ctx.stroke();
     ctx.fillText(lab, Math.min(w - 12 - tw, Math.max(pad, X(t) - tw / 2)), h - pfx(6));
   }
@@ -1562,21 +1585,133 @@ function drawTrace(c, list) {
     ctx.beginPath(); ctx.moveTo(pad, Y(v)); ctx.lineTo(w - 12, Y(v)); ctx.stroke();
     ctx.fillText(lab, pad - 8 - tw, Y(v) + pfx(4));
   }
+  ctx.save(); ctx.beginPath(); ctx.rect(pad, 0, w - pad - 12, h - BOT); ctx.clip();
   list.slice().reverse().forEach((z, jr) => {
-    const j = list.length - 1 - jr, u = toUnitOf(z.unit), y = z.y, n = y.length;
+    const j = list.length - 1 - jr, u = toUnitOf(z.unit), y = z.y, m = means[j];
+    const i0 = Math.max(0, Math.floor(x0 / z.dt) - 1), i1 = Math.min(y.length - 1, Math.ceil(x1 / z.dt) + 1);
     ctx.strokeStyle = j ? TR2 : css("--tr"); ctx.lineWidth = lw(1); ctx.beginPath();
     let cur = null, ylo = 0, yhi = 0, st = false;
     const flush = () => { if (cur === null) return; if (st) ctx.lineTo(cur, ylo); else { ctx.moveTo(cur, ylo); st = true; } if (yhi !== ylo) ctx.lineTo(cur, yhi); };
-    for (let i = 0; i < n; i++) {
-      const xx = Math.round(X(i * z.dt)), yy = Y(y[i] * u);
+    for (let i = i0; i <= i1; i++) {
+      const xx = Math.round(X(i * z.dt)), yy = Y((y[i] - m) * u);
       if (xx !== cur) { flush(); cur = xx; ylo = yhi = yy; } else { if (yy < ylo) ylo = yy; if (yy > yhi) yhi = yy; }
     }
     flush(); ctx.stroke();
   });
+  // cursors: time (t1, t2) and level (1, 2)
+  const u0 = toUnitOf(list[0].unit);
+  ctx.strokeStyle = css("--ink2"); ctx.fillStyle = css("--ink2"); ctx.font = `${pfx(11)}px 'IBM Plex Sans', system-ui, sans-serif`; ctx.lineWidth = 1;
+  trCur.t.forEach((t, i) => {
+    if (t < x0 || t > x1) return;
+    ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(X(t), TOP - 6); ctx.lineTo(X(t), h - BOT); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillText(`t${i + 1}`, X(t) + 3, h - BOT - 4);
+  });
+  trCur.y.forEach((r, i) => {
+    const yy = Y(r * u0); if (yy < TOP - 2 || yy > h - BOT) return;
+    ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(pad, yy); ctx.lineTo(w - 12, yy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillText(String(i + 1), w - 12 - ctx.measureText(String(i + 1)).width - 2, yy - 3);
+  });
+  ctx.restore();
   ctx.lineWidth = 1;
-  ctx.fillStyle = css("--mute"); ctx.fillText($("yu").value === "V" ? "V" : "LSB", 4, pfx(12));
+  const un = $("yu").value === "V" ? "V" : "LSB";
+  ctx.fillStyle = css("--mute"); ctx.font = MONO; ctx.fillText(un, 4, pfx(12));
   plotLegend(ctx, list.map((z, j) => [j ? TR2 : css("--tr"), srcName(z.src, j)]), w - 40, pfx(12));
+  trViews.set(c, { pad, w, h, TOP, BOT, x0, x1, lo, hi, u: u0, T });
+  for (const e of document.querySelectorAll(".t_yu")) e.textContent = un;
+  trCurTable(un, u0);
 }
+let trCurKey = "";
+function trCurTable(un, u) {                  // the trace's cursors in the Cursors panel
+  const ft = (t) => (Math.abs(t) < 2e-3 ? `${(t * 1e6).toPrecision(4)} µs` : `${(t * 1e3).toPrecision(5)} ms`);
+  const rows = trCur.t.map((t, i) => `<tr><td>t${i + 1}</td><td>${ft(t)}</td><td>${i ? `${ft(t - trCur.t[0])}` : ""}</td><td>${i && t !== trCur.t[0] ? `${fmt(1 / Math.abs(t - trCur.t[0]), 4)} Hz` : ""}</td><td><button class="xs" data-tt="${i}" title="Remove">✕</button></td></tr>`)
+    .concat(trCur.y.map((r, i) => `<tr><td>${i + 1}</td><td>${fmt(r * u, 4)} ${un}</td><td>${i ? `${fmt((r - trCur.y[0]) * u, 4)} ${un}` : ""}</td><td></td><td><button class="xs" data-ty="${i}" title="Remove">✕</button></td></tr>`)).join("");
+  const html = rows ? `<tr><th>trace</th><th>at</th><th>− t1 / − 1</th><th>1 / Δt</th><th></th></tr>` + rows : "";
+  if (html !== trCurKey) { trCurKey = html; $("cursors_tr").innerHTML = html; }
+}
+$("cursors_tr").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-tt], button[data-ty]"); if (!b) return;
+  if (b.dataset.tt !== undefined) trCur.t.splice(+b.dataset.tt, 1); else trCur.y.splice(+b.dataset.ty, 1);
+  levSave(); draw();
+});
+for (const id of ["t_xauto", "t_x0", "t_x1", "t_yauto", "t_y0", "t_y1", "t_ac"]) $(id).addEventListener("change", () => draw());
+// the mouse on a time trace: click a time cursor, Shift + click a level cursor (drag either, double-click
+// to remove); drag the trace to pan; wheel zooms the time about the pointer, Shift + wheel the level;
+// double-click elsewhere: both back to auto
+function trMouse(c, shown) {
+  let td = null;
+  const at = (ev) => { const r = c.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  const tAt = (v, px) => v.x0 + (px - v.pad) / (v.w - v.pad - 12) * (v.x1 - v.x0);
+  const yAt = (v, py) => v.lo + (v.h - v.BOT - py) / (v.h - v.BOT - v.TOP) * (v.hi - v.lo);
+  const tPx = (v, t) => v.pad + (t - v.x0) / (v.x1 - v.x0) * (v.w - v.pad - 12);
+  const yPx = (v, y) => v.h - v.BOT - (y - v.lo) / (v.hi - v.lo) * (v.h - v.BOT - v.TOP);
+  const near = (arr, f) => { let best = -1, bd = 7; arr.forEach((q, i) => { const d = Math.abs(f(q)); if (d < bd) { bd = d; best = i; } }); return best; };
+  const nearT = (v, px) => near(trCur.t, (t) => tPx(v, t) - px), nearY = (v, py) => near(trCur.y, (r) => yPx(v, r * v.u) - py);
+  const keepT = (a, b, v) => {                // a time range inside the capture, its length kept
+    const L = b - a; if (a < 0) { a = 0; b = L; } if (b > v.T) { b = v.T; a = Math.max(0, b - L); } return [a, b];
+  };
+  const setT = (a, b) => { $("t_xauto").checked = false; $("t_x0").value = +(a * 1e3).toPrecision(6); $("t_x1").value = +(b * 1e3).toPrecision(6); };
+  const setY = (a, b) => { $("t_yauto").checked = false; $("t_y0").value = +a.toPrecision(5); $("t_y1").value = +b.toPrecision(5); };
+  c.addEventListener("mousedown", (ev) => {
+    const v = trViews.get(c); if (!shown() || !v || ev.button !== 0) return;
+    if (ev.shiftKey) ev.preventDefault();
+    const [px, py] = at(ev), it = nearT(v, px), iy = it >= 0 ? -1 : nearY(v, py);
+    td = { kind: it >= 0 ? "t" : iy >= 0 ? "y" : "pan", i: it >= 0 ? it : iy, x: ev.clientX, y: ev.clientY, v: { ...v }, mx: false, my: false, shift: ev.shiftKey };
+  });
+  window.addEventListener("mousemove", (ev) => {
+    if (!td || !(ev.buttons & 1)) return;
+    const v = td.v, r = c.getBoundingClientRect(), dx = ev.clientX - td.x, dy = ev.clientY - td.y;
+    if (Math.abs(dx) > 4) td.mx = true; if (Math.abs(dy) > 4) td.my = true;
+    if (!td.mx && !td.my) return;
+    if (td.kind === "t") trCur.t[td.i] = Math.max(0, Math.min(v.T, tAt(v, ev.clientX - r.left)));
+    else if (td.kind === "y") trCur.y[td.i] = yAt(v, ev.clientY - r.top) / v.u;
+    else if (!td.shift) {
+      if (td.mx) { const sh = -dx / (v.w - v.pad - 12) * (v.x1 - v.x0); setT(...keepT(v.x0 + sh, v.x1 + sh, v)); }
+      if (td.my) { const sh = dy / (v.h - v.BOT - v.TOP) * (v.hi - v.lo); setY(v.lo + sh, v.hi + sh); }
+    }
+    c.style.cursor = td.kind === "t" ? "ew-resize" : td.kind === "y" ? "ns-resize" : "grabbing";
+    draw();
+  });
+  window.addEventListener("mouseup", (ev) => {
+    if (!td) return;
+    const moved = td.mx || td.my, v = td.v, r = c.getBoundingClientRect();
+    if (moved) { if (td.kind === "pan") { if (typeof uiSave === "function") uiSave(); } else levSave(); }
+    else if (td.kind === "pan" && ev.target === c) {         // a click: a cursor where it was
+      const px = ev.clientX - r.left, py = ev.clientY - r.top;
+      if (px >= v.pad && px <= v.w - 12 && py >= v.TOP && py <= v.h - v.BOT) {
+        const arr = td.shift ? trCur.y : trCur.t;
+        if (arr.length >= 2) $("sinfo").textContent = `two ${td.shift ? "level" : "time"} cursors already on the trace: drag one, or double-click to remove it`;
+        else { arr.push(td.shift ? yAt(v, py) / v.u : tAt(v, px)); levSave(); draw(); }
+      }
+    }
+    td = null; c.style.cursor = "crosshair";
+  });
+  c.addEventListener("mousemove", (ev) => {
+    const v = trViews.get(c); if (td || !shown() || !v) return;
+    const [px, py] = at(ev);
+    c.style.cursor = nearT(v, px) >= 0 ? "ew-resize" : nearY(v, py) >= 0 ? "ns-resize" : "crosshair";
+  });
+  c.addEventListener("dblclick", (ev) => {
+    const v = trViews.get(c); if (!shown() || !v) return;
+    const [px, py] = at(ev), it = nearT(v, px), iy = nearY(v, py);
+    if (it >= 0) { trCur.t.splice(it, 1); levSave(); draw(); return; }
+    if (iy >= 0) { trCur.y.splice(iy, 1); levSave(); draw(); return; }
+    $("t_xauto").checked = true; $("t_yauto").checked = true; draw(); if (typeof uiSave === "function") uiSave();
+  });
+  c.addEventListener("wheel", (ev) => {
+    const v = trViews.get(c); if (!shown() || !v) return;
+    if (innerWidth <= 1100 && !ev.ctrlKey) return;
+    ev.preventDefault();
+    const [px, py] = at(ev), step = ev.deltaMode === 1 ? 40 : ev.deltaMode === 2 ? 400 : 1;
+    const k = Math.exp(Math.max(-0.5, Math.min(0.5, (ev.shiftKey && !ev.deltaY ? ev.deltaX : ev.deltaY) * step * 0.0015)));
+    if (ev.shiftKey) { const ym = yAt(v, py), a = ym - (ym - v.lo) * k; setY(a, a + (v.hi - v.lo) * k); }
+    else { const tm = tAt(v, px), a = tm - (tm - v.x0) * k, L = Math.min(v.T, (v.x1 - v.x0) * k); setT(...keepT(a, a + L, v)); }
+    draw();
+    clearTimeout(v.ws); v.ws = setTimeout(() => { if (typeof uiSave === "function") uiSave(); }, 400);
+  }, { passive: false });
+}
+trMouse($("c_tr"), () => $("view").value === "both");
+trMouse($("c"), () => $("view").value === "trace");
+$("c_tr").style.cursor = "crosshair";
 const srcName = (q, j) => { const id = j ? "src2" : "src", o = q && [...$(id).options].find((x) => x.value === q); return o ? o.textContent : (q || srcLabel(id)); };
 function plotLegend(ctx, items, right, y) {   // "— IN1  — OUT1", right-aligned, each in its colour
   if (items.length < 2) return;
@@ -1985,17 +2120,38 @@ function nearCursor(px) {                   // the cursor within 6 px of px, or 
   return best;
 }
 const cpx = (ev) => ev.clientX - $("c").getBoundingClientRect().left;
+const cpy = (ev) => ev.clientY - $("c").getBoundingClientRect().top;
+// level (horizontal) cursors on the spectrum: Shift + click; kept in the data's own unit (√(LSB²/Hz) of
+// the input, before V or LSB), so they stay put when the unit is switched
+let specLev = (() => { try { return (JSON.parse(localStorage.getItem("levfb.levels") || "{}").spec || []).slice(0, 2); } catch (e) { return []; } })();
+function levSave() { try { localStorage.setItem("levfb.levels", JSON.stringify({ spec: specLev, tr: trCur.y, t: trCur.t })); } catch (e) { /* private mode */ } }
+function levelAt(py) {                       // the spectrum's level (as shown) at a height on the plot
+  const t = view.yl + (view.h - view.BOT - py) / (view.h - view.BOT - view.TOP) * (view.yh - view.yl);
+  return view.ylog ? 10 ** t : t;
+}
+function levelPy(v) { const t = view.ylog ? Math.log10(Math.max(v, 1e-300)) : v; return view.h - view.BOT - (t - view.yl) / (view.yh - view.yl) * (view.h - view.BOT - view.TOP); }
+function nearLevel(py) {                     // the level cursor within 6 px of py, or -1
+  if (!view || !view.toUnit) return -1;
+  let best = -1, bd = 7;
+  specLev.forEach((r, i) => { const d = Math.abs(levelPy(r * view.toUnit) - py); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
 // with a mouse: drag a cursor to move it, or drag the plot to pan it (both axes; a click places a cursor)
 let pan = null;
 const trX = (f) => (view.xlog ? Math.log(Math.max(f, 1e-3)) : f), unX = (t) => (view.xlog ? Math.exp(t) : t);
+const specShown = () => $("view").value !== "trace";      // #c shows the spectrum (else the time trace)
+let hdrag = -1;                                             // a level cursor being dragged
 $("c").addEventListener("mousedown", (ev) => {
-  if (!view || ev.button !== 0) return;
+  if (!view || ev.button !== 0 || !specShown()) return;
+  if (ev.shiftKey) ev.preventDefault();                     // no text selection on Shift + click
   drag = nearCursor(cpx(ev)); dragged = false;
-  pan = drag >= 0 ? null : { x: ev.clientX, y: ev.clientY, t0: trX(view.f0), t1: trX(view.f1), yl: view.yl, yh: view.yh, ylog: view.ylog, mx: false, my: false };
+  hdrag = drag >= 0 ? -1 : nearLevel(cpy(ev));
+  pan = drag >= 0 || hdrag >= 0 || ev.shiftKey ? null : { x: ev.clientX, y: ev.clientY, t0: trX(view.f0), t1: trX(view.f1), yl: view.yl, yh: view.yh, ylog: view.ylog, mx: false, my: false };
 });
 $("c").addEventListener("mousemove", (ev) => {
-  if (!view) return;
+  if (!view || !specShown()) return;
   const px = cpx(ev);
+  if (hdrag >= 0 && ev.buttons & 1) { specLev[hdrag] = levelAt(cpy(ev)) / view.toUnit; dragged = true; draw(); $("c").style.cursor = "ns-resize"; return; }
   if (drag >= 0) { const f = fAt(px); if (f) { cursors[drag] = f; dragged = true; draw(); } }
   else if (pan && ev.buttons & 1) {
     const dx = ev.clientX - pan.x, dy = ev.clientY - pan.y;
@@ -2016,16 +2172,24 @@ $("c").addEventListener("mousemove", (ev) => {
     }
     if (pan.mx || pan.my) { dragged = true; axesLabel(); draw(); }
   }
-  $("c").style.cursor = drag >= 0 || nearCursor(px) >= 0 ? "ew-resize" : pan && (pan.mx || pan.my) ? "grabbing" : "crosshair";
+  $("c").style.cursor = drag >= 0 || nearCursor(px) >= 0 ? "ew-resize" : nearLevel(cpy(ev)) >= 0 ? "ns-resize" : pan && (pan.mx || pan.my) ? "grabbing" : "crosshair";
 });
 window.addEventListener("mouseup", () => {
   if (drag >= 0 && dragged) saveCursors();
+  if (hdrag >= 0 && dragged) levSave();
+  hdrag = -1;
   if (pan && (pan.mx || pan.my) && typeof uiSave === "function") uiSave();
   drag = -1; pan = null;
 });
 $("c").addEventListener("click", (ev) => {
+  if (!specShown()) return;
   if (!view || dragged) { dragged = false; return; }
   const px = cpx(ev);
+  if (ev.shiftKey) {                                         // a level cursor
+    if (nearLevel(cpy(ev)) >= 0) return;
+    if (specLev.length >= 2) { $("sinfo").textContent = "two level cursors already: drag one, or double-click to remove it"; return; }
+    specLev.push(levelAt(cpy(ev)) / view.toUnit); levSave(); draw(); return;
+  }
   if (nearCursor(px) >= 0) return;
   const f = fAt(px);
   if (f === null) return;
@@ -2034,7 +2198,9 @@ $("c").addEventListener("click", (ev) => {
 });
 let lastAdd = null;                         // the cursor a click just placed (a double-click's first click)
 $("c").addEventListener("dblclick", (ev) => {
-  if (!view) return;
+  if (!view || !specShown()) return;
+  const hl = nearLevel(cpy(ev));
+  if (hl >= 0) { specLev.splice(hl, 1); levSave(); draw(); return; }
   const i = nearCursor(cpx(ev)), fresh = lastAdd && i === lastAdd.i && Date.now() - lastAdd.t < 700;
   lastAdd = null;
   if (i >= 0) { cursors.splice(i, 1); saveCursors(); draw(); if (!fresh) return; }      // a double-click on empty plot: no new cursor
@@ -2068,7 +2234,7 @@ function logTicks(yl, yh) {
 // the mouse wheel zooms the frequency axis about the pointer (Shift + wheel: the level axis). Where the page
 // itself scrolls (narrow windows) only a pinch on a trackpad (Ctrl + wheel) zooms, so the wheel still scrolls.
 $("c").addEventListener("wheel", (ev) => {
-  if (!view || !avg) return;
+  if (!view || !avg || !specShown()) return;
   if (innerWidth <= 1100 && !ev.ctrlKey) return;
   ev.preventDefault();
   const r = $("c").getBoundingClientRect(), step = ev.deltaMode === 1 ? 40 : ev.deltaMode === 2 ? 400 : 1;
@@ -2091,7 +2257,7 @@ $("c").addEventListener("wheel", (ev) => {
   axesLabel(); draw();
   clearTimeout(view.wsave); view.wsave = setTimeout(() => { if (typeof uiSave === "function") uiSave(); }, 400);
 }, { passive: false });
-$("b_curclr").onclick = () => { cursors.length = 0; saveCursors(); draw(); };
+$("b_curclr").onclick = () => { cursors.length = 0; specLev.length = 0; trCur.t.length = 0; trCur.y.length = 0; saveCursors(); levSave(); draw(); };
 let curKey = "";
 function renderCursors(toUnit) {
   const unit = ($("yu").value === "V" ? "V" : "LSB") + "/√Hz";
@@ -2100,10 +2266,14 @@ function renderCursors(toUnit) {
     const v = at(f), d = i ? `${((f - cursors[0]) / 1e3).toFixed(3)} kHz` : "", dd = i ? `${(20 * Math.log10(v / at(cursors[0]))).toFixed(1)} dB` : "";
     return `<tr><td>${CUR[i]}</td><td>${(f / 1e3).toFixed(3)} kHz</td><td>${v.toExponential(2)} ${unit}</td><td>${d}</td><td>${dd}</td><td><button class="xs" data-cx="${i}" title="Remove">✕</button></td></tr>`;
   }).join("");
-  const html = cursors.length ? `<tr><th></th><th>frequency</th><th>level</th><th>− A</th><th>− A</th><th></th></tr>` + rows : "";
+  const lev = specLev.map((r, i) => `<tr><td>${i + 1}</td><td>level</td><td>${(r * toUnit).toExponential(2)} ${unit}</td><td></td>` +
+    `<td>${i ? `${(20 * Math.log10(specLev[1] / specLev[0])).toFixed(1)} dB` : ""}</td><td><button class="xs" data-hx="${i}" title="Remove">✕</button></td></tr>`).join("");
+  const html = cursors.length || specLev.length ? `<tr><th></th><th>frequency</th><th>level</th><th>− A</th><th>${specLev.length > 1 && !cursors.length ? "2 − 1" : "− A"}</th><th></th></tr>` + rows + lev : "";
   if (html !== curKey) { curKey = html; $("cursors").innerHTML = html; }
 }
 $("cursors").addEventListener("click", (ev) => {
+  const h = ev.target.closest("button[data-hx]");
+  if (h) { specLev.splice(+h.dataset.hx, 1); levSave(); draw(); return; }
   const b = ev.target.closest("button[data-cx]"); if (!b) return;
   cursors.splice(+b.dataset.cx, 1); saveCursors(); draw();
 });
@@ -2191,6 +2361,16 @@ function draw() {
     const txt = fld(k, "label").value || String(k);
     ctx.fillText(txt, xx - ctx.measureText(txt).width / 2, Math.max(pfx(13), yy - pfx(18)));
   }
+  // harmonics and sidebands of the labelled modes (from the last Find peaks), in the accent colour
+  if (peakCombos.length && specInput()) {
+    ctx.fillStyle = css("--accent"); ctx.font = `italic ${pfx(11)}px ` + SANS;
+    for (const q of peakCombos) {
+      if (q.f < f0 || q.f > f1) continue;
+      const i = Math.round(q.f / df); if (i <= 0 || i >= avg.length) continue;
+      const yy = Math.max(TOP + 2, Y(Math.sqrt(avg[i]) * toUnit)), tw = ctx.measureText(q.tag).width;
+      ctx.fillText(q.tag, X(q.f) - tw / 2, Math.max(pfx(13), yy - pfx(8)));
+    }
+  }
   // cursors
   ctx.strokeStyle = css("--ink2"); ctx.fillStyle = css("--ink2"); ctx.font = `${pfx(11)}px ` + SANS;
   cursors.forEach((f, i) => {
@@ -2198,8 +2378,14 @@ function draw() {
     ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(X(f), TOP - 6); ctx.lineTo(X(f), h - BOT); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillText(CUR[i], X(f) + 3, h - BOT - 4);
   });
+  specLev.forEach((r, i) => {
+    const yy = Y(r * toUnit);
+    if (yy < TOP - 2 || yy > h - BOT) return;
+    ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(pad, yy); ctx.lineTo(w - 12, yy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillText(String(i + 1), w - 12 - ctx.measureText(String(i + 1)).width - 2, yy - 3);
+  });
   ctx.restore();
-  view = { f0, f1, xlog, pad, w, h, yl, yh, ylog, TOP, BOT };
+  view = { f0, f1, xlog, pad, w, h, yl, yh, ylog, TOP, BOT, toUnit };
   renderCursors(toUnit);
   ctx.fillStyle = css("--mute"); ctx.font = MONO; ctx.fillText(($("yu").value === "V" ? "V" : "LSB") + "/√Hz", 4, pfx(12));
   if (two) plotLegend(ctx, [[css("--tr"), srcName($("src").value, 0)], [TR2, srcName($("src2").value, 1)]], w - 40, pfx(12));
@@ -2207,6 +2393,24 @@ function draw() {
 
 
 // ---------------------------------------------------------------- peaks: found on demand, so the list stays put
+// a frequency at a harmonic (2x, 3x) of a named mode, or the sum or difference of two: {tag, what}, or null.
+// named: [[label, f]]; tol: how near (Hz). Every explanation within it is given, the nearest first
+// (80 kHz with x at 40 and z at 120 kHz is both 2x and z−x).
+let peakCombos = [];
+function comboTag(f, named, tol) {
+  const all = [];
+  const take = (d, tag, what) => { if (d <= tol) all.push({ d, tag, what }); };
+  for (const [l, v] of named) for (const m of [2, 3]) take(Math.abs(f - m * v), `${m}${l}`, `${m === 2 ? "twice" : "three times"} ${l}'s frequency`);
+  for (let a = 0; a < named.length; a++) for (let b = a + 1; b < named.length; b++) {
+    const [la, va] = named[a], [lb, vb] = named[b];
+    take(Math.abs(f - (va + vb)), `${la}+${lb}`, `the sum of ${la} and ${lb}`);
+    const [hi, lo] = va > vb ? [named[a], named[b]] : [named[b], named[a]];
+    take(Math.abs(f - (hi[1] - lo[1])), `${hi[0]}−${lo[0]}`, `the difference of ${hi[0]} and ${lo[0]}`);
+  }
+  if (!all.length) return null;
+  all.sort((u, v) => u.d - v.d);
+  return { tag: all.map((q) => q.tag).join(" / "), what: all.map((q) => q.what).join(", or ") };
+}
 function findPeaks() {
   findPeaks.t = performance.now();
   if (!avg || !specInput()) { $("pk_info").textContent = "show an input's spectrum to find peaks"; return; }
@@ -2215,9 +2419,19 @@ function findPeaks() {
     .filter((p) => p.f >= v.f0 && p.f <= v.f1).sort((a, b) => a.f - b.f);
   const labels = Array.from({ length: NCH }, (_, k) => fld(k, "label").value || String(k));
   const near = (f, k) => tracked[k] && Math.abs(tracked[k] - f) < Math.max(3 * df, 0.01 * f);
+  // the labelled modes on this input: a peak at a harmonic of one, or the sum or difference of two, is a
+  // nonlinearity (detection, trap, feedback), not a mode (as ptcam's combination tags)
+  const named = Array.from({ length: NCH }, (_, k) => k).filter((k) => tracked[k] && +fld(k, "input").value === src).map((k) => [labels[k], tracked[k]]);
+  peakCombos = [];
+  for (const p of peaks) {
+    if (named.some(([, v]) => Math.abs(p.f - v) < Math.max(3 * df, 0.01 * p.f))) continue;   // a labelled mode itself
+    const t = comboTag(p.f, named, Math.max(3 * df, 0.003 * p.f));
+    if (t) { p.combo = t; peakCombos.push({ f: p.f, tag: t.tag, what: t.what }); }
+  }
   $("peaks").innerHTML = `<tr><th>kHz</th><th>above floor</th><th>label as</th><th></th></tr>` + peaks.map((p) => {
     const mine = Array.from({ length: NCH }, (_, k) => k).filter((k) => near(p.f, k) && +fld(k, "input").value === src);
-    return `<tr class="${mine.length ? "lab" : ""}"><td>${(p.f / 1e3).toFixed(2)}${mine.length ? " (" + mine.map((k) => labels[k]).join(", ") + ")" : ""}</td>` +
+    return `<tr class="${mine.length ? "lab" : ""}"><td>${(p.f / 1e3).toFixed(2)}${mine.length ? " (" + mine.map((k) => labels[k]).join(", ") + ")" : ""}` +
+      `${p.combo ? ` <span style="color:var(--accent)" title="${esc(p.combo.what)}: a nonlinearity (detection, trap or feedback), not a mode">${esc(p.combo.tag)}</span>` : ""}</td>` +
       `<td>${p.prom.toFixed(0)}×</td><td>${labels.map((l, k) => `<button class="xs" data-f="${p.f}" data-k="${k}">${l}</button>`).join(" ")}</td>` +
       `<td><button class="xs" data-ign="${p.f}">ignore</button> ${mine.map((k) => `<button class="xs" data-unl="${k}" title="Remove this label">✕ ${labels[k]}</button>`).join(" ")}</td></tr>`;
   }).join("");
@@ -4021,7 +4235,7 @@ saverRestore();
 // Every change is saved on the board (so another window shows it on Sync, and a new window opens with
 // it) and in this browser (used until the board's copy has loaded). Colours stay with each browser.
 const UI_KEY = "levfb.ui", UI_IDS = ["view", "src", "src2", "res", "tper", "navg", "pthr", "track", "xs", "xauto", "xmin", "xmax",
-  "ys", "yu", "yauto", "ymin", "ymax", "pk_live", "sw_plot", "sw_kind", "sw_lim", "sw_meas", "rate", "sw_ref", "sw_avg", "sw_chans", "sw_passes", "sw_refine", "sw_win", "sw_end", "sw_y", "sw_ramp", "sw_name",
+  "ys", "yu", "yauto", "ymin", "ymax", "t_xauto", "t_x0", "t_x1", "t_yauto", "t_y0", "t_y1", "t_ac", "pk_live", "sw_plot", "sw_kind", "sw_lim", "sw_meas", "rate", "sw_ref", "sw_avg", "sw_chans", "sw_passes", "sw_refine", "sw_win", "sw_end", "sw_y", "sw_ramp", "sw_name",
   "cal_k", "cal_src", "cal_f0", "cal_x", "sw_k", "sw_a", "sw_b", "sw_n", "sw_s", "sw_m"];
 const uiSaved = (() => {
   try {

@@ -68,6 +68,21 @@ the converters and actuators, which the calibration measures with the test tone.
 * Demo: `POST /api/demo {"mode": 0, "f": 121000}` moves a simulated mode, to try tracking
   and follow without hardware.
 
+## 1.7.0: level cursors, the time trace's own axes, harmonics and sidebands (21 December 2026)
+
+- **Level cursors**: Shift + click places a horizontal cursor (two per plot) on the spectrum and on
+  the time trace; drag to move, double-click (or ✕) to remove. The Cursors table gives their levels
+  and the second relative to the first (dB on the spectrum, V on the trace).
+- **The time trace**: a click places a time cursor (t1, t2: the time between them and its
+  inverse); drag it to pan, the wheel zooms its time about the pointer (Shift + wheel its level),
+  double-click gives both back to auto. **Axes** has a *Time trace* row: the time and level shown
+  (or auto) and *remove the mean (AC)*, kept with the page's other settings.
+- **Harmonics and sidebands**: Find peaks marks a peak at twice or three times a labelled mode's
+  frequency (2x, 3x), or at the sum or difference of two (x+z, z−x), in the list and over the plot:
+  a nonlinearity, not a mode (as ptcam). Where several fit, all are given (2x / z−x).
+- With the trace and spectrum both shown in a short window the trace no longer spills under the
+  spectrum (where it was partly hidden and the spectrum took its clicks).
+
 ## 1.6.0: tracking, sweeps about each phase, other pages, plot fixes (21 December 2026)
 
 - **Peak tracking** (Track labelled peaks, and Follow): each label predicts where its peak should be
