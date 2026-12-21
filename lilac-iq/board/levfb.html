@@ -428,6 +428,7 @@
       <button id="b_sdata" title="What the plot shows now (spectrum with its reference, or the time trace), as a table">Save data</button>
       <button id="b_splot" title="The plot as a picture">Save plot</button>
       <span id="sinfo" style="margin-left:auto; color:var(--mute); font-family:var(--mono); font-size:12px"></span>
+      <button type="button" class="xs" id="b_vw" hidden title="Other pages showing the live view: each makes the board capture and compute frames of its own (pages showing the same thing share them). Stop theirs to give this page the board's whole time; Start there resumes it."></button>
     </div>
     <div class="axes lv2" id="axes">
       <label>x <select id="xs"><option value="lin">linear</option><option value="log">log</option></select></label>
@@ -519,12 +520,14 @@
       </div>
     </section>
     <section class="lv2" id="sweep_card">
-      <div class="hrow"><h2>Sweep</h2><span class="info"><button type="button" class="ibtn" aria-label="About the sweeps" aria-expanded="false">i</button><span class="itext" hidden>Steps one setting of a running channel and measures its mode at each step, as a temperature once the mode is thermally calibrated.<br><br><b>Phase</b>: for when the test tone cannot measure the loop; use a gain well below the target. <b>Gain</b>: From and To are multiples of the present gain, stepped evenly on a log scale; it finds where more gain stops cooling (fed-back detector noise, or the loop's stability).<br><br>Each sweep first measures the mode as the channel is: the <b>reference</b> (dashed). It stops itself if the mode grows <b>Stop at</b> times above the lowest seen. <b>Stop</b> keeps the results, <b>Resume</b> carries on, <b>Reset</b> clears them, <b>Apply best</b> sets the coolest value; afterwards the channel is back as it was.<br><br><b>Enlarge</b> opens a large view with the channel's last sweeps of each kind, to overlay and compare, and to save as data (CSV) or a picture (PNG).<br><br><b>Polar</b> (phase): the angle is the phase, the radius the temperature on a log scale; coolest nearest the centre.<br><br><b>Measure on</b>: the channel's own input is <b>in loop</b>: strong feedback writes the detector's noise onto the particle and pushes the floor beside the peak below the open-loop floor (<b>squashing</b>), so the peak looks smaller than the motion. With a thermal calibration on that input (its floor), each in-loop point is <b>corrected</b>: the closed-loop model fitted to the spectrum gives the motion itself, so a gain sweep finds the real optimum. Points that cannot be corrected (no floor stored, or too narrow for the bins) and are squashed are drawn hollow red and not used for Apply best. A second detector on the other input measures <b>out of loop</b> (thermally calibrate the mode on that input too, for temperatures).<br><br><b>More</b>: the <b>Reference</b> can be taken with the channel's feedback off (its gain ramped to 0), as the lab's experimentcontrol sweeps do, and <b>Plot as ÷ reference</b> shows each point relative to it. <b>Averages</b> takes several captures per step: the mean is plotted, the spread as error bars. <b>Channels: all, in turn</b> sweeps every running channel one after another, each held at its best while the next is swept; <b>Passes</b> repeats that, from the second pass only within <b>Narrow to</b> around each best. Every labelled mode is measured at each step (cross-coupling), with the lab's window metric (the area under the spectrum within ± <b>Window</b> of the mode) next to the temperature. Gains change in ramps; a step with the input at full scale is not used; a lowest at the edge of the range is pointed out.<br><br><b>Save sweeps</b> writes each sweep, as it runs, to <b>Save to</b> (Change… chooses it: the RDSS or another network share, a USB drive in the board, or this computer), as the lab's code lays it out: <i>date_levfbFeedbackPhaseSweep_name/</i> with the raw traces (.bin, int16, listed in streaming_parameter.log with their rate, range and maxADC: value × range / maxADC = volts), pressure.log, and <i>stamp…</i>.npz (pass0_x_phases, …_metric, …_raw_areas, …_all_axes_metric, metadata: the lab's keys, plus temperatures), .json, .csv, .png and .pdf. On a share or a USB drive the board writes them, so the page need not stay open. On this computer the page writes them (keep it open: the board keeps the raw traces only until the page has them); that needs Chrome or Edge, and in other browsers (Firefox, Safari) the sweep's folder is offered as a .zip when it ends.</span></span></div>
+      <div class="hrow"><h2>Sweep</h2><span class="info"><button type="button" class="ibtn" aria-label="About the sweeps" aria-expanded="false">i</button><span class="itext" hidden>Steps one setting of a running channel and measures its mode at each step, as a temperature once the mode is thermally calibrated.<br><br><b>Phase</b>: for when the test tone cannot measure the loop; use a gain well below the target. <b>Range</b> ± about the phase sweeps each channel about the phase it has when its turn comes (with several channels, each about its own); from – to gives every channel the same degrees. <b>Gain</b>: From and To are multiples of the present gain, stepped evenly on a log scale; it finds where more gain stops cooling (fed-back detector noise, or the loop's stability).<br><br>Each sweep first measures the mode as the channel is: the <b>reference</b> (dashed). It stops itself if the mode grows <b>Stop at</b> times above the lowest seen. <b>Stop</b> keeps the results, <b>Resume</b> carries on, <b>Reset</b> clears them, <b>Apply best</b> sets the coolest value; afterwards the channel is back as it was.<br><br><b>Enlarge</b> opens a large view with the channel's last sweeps of each kind, to overlay and compare, and to save as data (CSV) or a picture (PNG).<br><br><b>Polar</b> (phase): the angle is the phase, the radius the temperature on a log scale; coolest nearest the centre.<br><br><b>Measure on</b>: the channel's own input is <b>in loop</b>: strong feedback writes the detector's noise onto the particle and pushes the floor beside the peak below the open-loop floor (<b>squashing</b>), so the peak looks smaller than the motion. With a thermal calibration on that input (its floor), each in-loop point is <b>corrected</b>: the closed-loop model fitted to the spectrum gives the motion itself, so a gain sweep finds the real optimum. Points that cannot be corrected (no floor stored, or too narrow for the bins) and are squashed are drawn hollow red and not used for Apply best. A second detector on the other input measures <b>out of loop</b> (thermally calibrate the mode on that input too, for temperatures).<br><br><b>More</b>: the <b>Reference</b> can be taken with the channel's feedback off (its gain ramped to 0), as the lab's experimentcontrol sweeps do, and <b>Plot as ÷ reference</b> shows each point relative to it. <b>Averages</b> takes several captures per step: the mean is plotted, the spread as error bars. <b>Channels: all, in turn</b> sweeps every running channel one after another, each held at its best while the next is swept; <b>Passes</b> repeats that, from the second pass only within <b>Narrow to</b> around each best. Every labelled mode is measured at each step (cross-coupling), with the lab's window metric (the area under the spectrum within ± <b>Window</b> of the mode) next to the temperature. Gains change in ramps; a step with the input at full scale is not used; a lowest at the edge of the range is pointed out.<br><br><b>Save sweeps</b> writes each sweep, as it runs, to <b>Save to</b> (Change… chooses it: the RDSS or another network share, a USB drive in the board, or this computer), as the lab's code lays it out: <i>date_levfbFeedbackPhaseSweep_name/</i> with the raw traces (.bin, int16, listed in streaming_parameter.log with their rate, range and maxADC: value × range / maxADC = volts), pressure.log, and <i>stamp…</i>.npz (pass0_x_phases, …_metric, …_raw_areas, …_all_axes_metric, metadata: the lab's keys, plus temperatures), .json, .csv, .png and .pdf. On a share or a USB drive the board writes them, so the page need not stay open. On this computer the page writes them (keep it open: the board keeps the raw traces only until the page has them); that needs Chrome or Edge, and in other browsers (Firefox, Safari) the sweep's folder is offered as a .zip when it ends.</span></span></div>
       <div class="fields">
         <label>Sweep<select id="sw_kind"><option value="phase">phase</option><option value="gain">gain</option></select></label>
         <label>Channel<select id="sw_k"></select></label>
-        <label><span id="sw_al">From (°)</span><input id="sw_a" type="number" value="-180" step="any"></label>
-        <label><span id="sw_bl">To (°)</span><input id="sw_b" type="number" value="180" step="any"></label>
+        <label id="sw_rml" title="± about the phase: each channel is swept about the phase it has when its turn comes (with several channels, each about its own). From – to: the same degrees for every channel">Range<select id="sw_rmode"><option value="pm">± about the phase</option><option value="abs">from – to</option></select></label>
+        <label id="sw_pml" hidden>± (°)<input id="sw_pm" type="number" value="90" min="0" max="360" step="any"></label>
+        <label id="sw_ail"><span id="sw_al">From (°)</span><input id="sw_a" type="number" value="-180" step="any"></label>
+        <label id="sw_bil"><span id="sw_bl">To (°)</span><input id="sw_b" type="number" value="180" step="any"></label>
         <label>Steps<input id="sw_n" type="number" value="13" min="2" max="73"></label>
         <label class="lv3" title="Stop the sweep if the mode grows this many times above the lowest seen (both kinds)">Stop at (× lowest)<input id="sw_lim" type="number" value="20" min="1.5" step="1"></label>
         <label class="lv3">Settle (s)<input id="sw_s" type="number" value="1" step="0.1" min="0"></label>
@@ -674,7 +677,7 @@
         (a phone offers Operate and Set up).</li>
       <li><b>On a phone or tablet</b> the plot comes first and the panels follow below it; a phone shows each mode as a card, and the views,
         Appearance, Tour and Shut down are under ☰. On the plot, pinch to zoom the frequency axis, drag sideways to move along it, and
-        double-tap to give it back to auto; a tap places a cursor. With a mouse, the wheel zooms the frequency axis about the pointer,
+        double-tap to give it back to auto; a tap places a cursor. With a mouse, drag the plot to move along both axes, the wheel zooms the frequency axis about the pointer,
         Shift + wheel the level axis, and a double-click away from a cursor gives both back to auto.</li>
       <li>Use <b>Shut down</b> before removing power.</li>
     </ul>
@@ -875,18 +878,19 @@ function modeValue(c) {                       // the Motion menu's value for a c
   return "translational:" + (c.mode_axis || (["x", "y", "z"].includes(lab) ? lab : "x"));
 }
 function fillRow(k, c) {
-  fld(k, "label").value = c.label; fld(k, "input").value = String(c.input);
-  if (document.activeElement !== fld(k, "mtype")) fld(k, "mtype").value = modeValue(c);
-  fld(k, "f0").value = c.f0 ? (c.f0 / 1e3).toFixed(2) : "";
-  fld(k, "bw").value = c.f0 ? +(c.f0 / c.q / 1e3).toPrecision(3) : "";
-  fld(k, "order").value = String(c.order || 4); fld(k, "lim").value = c.linear_limit;
-  fld(k, "notch").value = (c.notches || []).map((f) => +(f / 1e3).toPrecision(4)).join(", ");
-  fld(k, "nauto").checked = !!c.notch_auto;
-  fld(k, "gain").value = fmt(gainToVV(c.linear_gain, c.input)); fld(k, "ph").value = c.phase_deg;
-  fld(k, "par").value = fmt(parToPct(c.parametric_gain, c.input));
-  fld(k, "l1").value = c.lin[0]; fld(k, "l2").value = c.lin[1]; fld(k, "p1").value = c.par[0]; fld(k, "p2").value = c.par[1];
-  fld(k, "follow").checked = !!c.follow; fld(k, "frac").value = c.follow_fraction;
-  fld(k, "pf").checked = !!c.pfollow; fld(k, "pfmin").value = c.pf_min ?? 0.05; fld(k, "pfmax").value = c.pf_max ?? 2;
+  const act = document.activeElement, own = (el) => el === act && el.type !== "checkbox";   // the field being typed in is left alone
+  if (!own(fld(k, "label"))) fld(k, "label").value = c.label; if (!own(fld(k, "input"))) fld(k, "input").value = String(c.input);
+  if (!own(fld(k, "mtype"))) fld(k, "mtype").value = modeValue(c);
+  if (!own(fld(k, "f0"))) fld(k, "f0").value = c.f0 ? (c.f0 / 1e3).toFixed(2) : "";
+  if (!own(fld(k, "bw"))) fld(k, "bw").value = c.f0 ? +(c.f0 / c.q / 1e3).toPrecision(3) : "";
+  if (!own(fld(k, "order"))) fld(k, "order").value = String(c.order || 4); if (!own(fld(k, "lim"))) fld(k, "lim").value = c.linear_limit;
+  if (!own(fld(k, "notch"))) fld(k, "notch").value = (c.notches || []).map((f) => +(f / 1e3).toPrecision(4)).join(", ");
+  if (!own(fld(k, "nauto"))) fld(k, "nauto").checked = !!c.notch_auto;
+  if (!own(fld(k, "gain"))) fld(k, "gain").value = fmt(gainToVV(c.linear_gain, c.input)); if (!own(fld(k, "ph"))) fld(k, "ph").value = c.phase_deg;
+  if (!own(fld(k, "par"))) fld(k, "par").value = fmt(parToPct(c.parametric_gain, c.input));
+  if (!own(fld(k, "l1"))) fld(k, "l1").value = c.lin[0]; if (!own(fld(k, "l2"))) fld(k, "l2").value = c.lin[1]; if (!own(fld(k, "p1"))) fld(k, "p1").value = c.par[0]; if (!own(fld(k, "p2"))) fld(k, "p2").value = c.par[1];
+  if (!own(fld(k, "follow"))) fld(k, "follow").checked = !!c.follow; if (!own(fld(k, "frac"))) fld(k, "frac").value = c.follow_fraction;
+  if (!own(fld(k, "pf"))) fld(k, "pf").checked = !!c.pfollow; if (!own(fld(k, "pfmin"))) fld(k, "pfmin").value = c.pf_min ?? 0.05; if (!own(fld(k, "pfmax"))) fld(k, "pfmax").value = c.pf_max ?? 2;
   pfShow(k, c);
 }
 function pfShow(k, c) {                       // the gain-follows-pressure state of a row
@@ -905,8 +909,10 @@ function boardRow(k, pc, c) {                 // what the board holds for the ch
   for (const f of rowEdits[k]) { const el = fld(k, f); if (el) keep[f] = el.type === "checkbox" ? el.checked : el.value; }
   const tr = $("ch").querySelector(`tr[data-k="${k}"]`), act = document.activeElement;
   if (act && tr && (tr.contains(act) || ($("ch").querySelector(`tr.more[data-k="${k}"]`) || {}).contains?.(act)) && act.dataset.f) keep[act.dataset.f] = act.type === "checkbox" ? act.checked : act.value;
+  const sel = act && act.dataset.f in keep && typeof act.selectionStart === "number" ? [act.selectionStart, act.selectionEnd, act.selectionDirection] : null;
   fillRow(k, c);
-  for (const [f, v] of Object.entries(keep)) { const el = fld(k, f); if (el.type === "checkbox") el.checked = v; else el.value = v; }
+  for (const [f, v] of Object.entries(keep)) { const el = fld(k, f); if (el.type === "checkbox") el.checked = v; else if (el.value !== v) el.value = v; }
+  if (sel && document.activeElement === act) try { act.setSelectionRange(...sel); } catch (e) { /* not a text field */ }   // the cursor stays where it was
 }
 function rowEdited(k, f) { rowEdits[k].add(f); }
 function fracWarning() {
@@ -921,6 +927,8 @@ function fracWarning() {
 for (let k = 0; k < NCH; k++) {
   for (const tr of $("ch").querySelectorAll(`tr[data-k="${k}"]`)) for (const el of tr.querySelectorAll("[data-f]")) {
     if (["INPUT", "SELECT"].includes(el.tagName)) el.addEventListener("input", () => rowEdited(k, el.dataset.f));
+    // left without a change: show what the board holds now (it may have changed while the field was in use)
+    el.addEventListener("blur", () => { if (!rowEdits[k].has(el.dataset.f) && S && S.channels[String(k)]) setTimeout(() => boardRow(k, null, S.channels[String(k)]), 0); });
   }
   btn(k, "on").onclick = () => { rowEdits[k].clear(); act("/api/channel", { ...rowParams(k), enable: true }); };
   btn(k, "off").onclick = () => act("/api/channel_off", { k });
@@ -1278,14 +1286,16 @@ async function poll() {                      // other windows' changes: offer Sy
   if (shuttingDown || quiet) return;
   try {
     const d = await api("/api/state");
+    if (S && typeof d.rev === "number" && typeof S.rev === "number" && d.rev < S.rev) return;   // older than what the page has (an Apply's reload came first)
     if (d.rev !== myRev) $("b_sync").classList.add("attention");
     // the board's settings as they are now (another window, a sweep, the pressure may have changed
     // them), shown at once unless being edited here; the page's own settings wait for Sync
     if (S) boardFields(d, S, false);
     if (S && d.channels) for (let k = 0; k < NCH; k++) if (d.channels[String(k)]) boardRow(k, S.channels[String(k)], d.channels[String(k)]);
-    for (const key of ["output", "log", "channels", "calibration", "ignore", "gas", "derived", "gauge", "pressure", "gauge_job", "shape_job", "inputs", "particle", "ui", "tone", "save", "save_status", "rdss", "shares", "access", "record", "software"])
+    if (S && "rev" in d) S.rev = d.rev;
+    for (const key of ["output", "log", "channels", "calibration", "ignore", "gas", "derived", "gauge", "pressure", "gauge_job", "shape_job", "inputs", "particle", "ui", "tone", "save", "save_status", "rdss", "shares", "access", "record", "software", "viewers"])
       if (key in d) S[key] = d[key];
-    if (S) { drvShow(); upShow(); }
+    if (S) { drvShow(); upShow(); viewersShow(); }
     // sweeps started elsewhere (another window, a script): shown here too
     const swSig = (x) => ["sweep", "gsweep", "sweep_plan", "gsweep_plan"].map((q) => x && x[q] ? `${x[q].k}/${x[q].running}/${x[q].index}/${(x[q].points || []).length}/${x[q].t}` : "-").join(" ");
     if (S && swSig(d) !== swSig(S)) { for (const q of ["sweep", "gsweep", "sweep_plan", "gsweep_plan"]) S[q] = d[q]; drawSweep(); }
@@ -1397,12 +1407,37 @@ function resLabels() {                       // the bin width each Resolution gi
   for (const o of $("res").options) { const t = `${{ 4096: "fast", 16384: "fine", 65536: "finest" }[o.value]} (${hz(fs / +o.value)})`; if (o.textContent !== t) o.textContent = t; }
 }
 const frames = [];
+// this page's id (one per tab): the board tells pages apart, shares frames between those showing
+// the same thing, and can stop another page's live view (it then says so; Start resumes it)
+const PAGE_ID = (() => { try { let v = sessionStorage.getItem("lilac.page"); if (!v) { v = Math.random().toString(36).slice(2, 12); sessionStorage.setItem("lilac.page", v); } return v; } catch (e) { return Math.random().toString(36).slice(2, 12); } })();
+let viewFresh = true;                         // the first frame after Start: a stop from another page is over
+function viewersShow() {
+  const others = ((S && S.viewers) || []).filter((v) => v.id !== PAGE_ID), b = $("b_vw");
+  b.hidden = !others.length || !running;
+  if (others.length) {
+    b.textContent = `${others.length} other page${others.length > 1 ? "s" : ""} live: stop`;
+    b.title = b.title.split("\n")[0] + "\n" + others.map((v) => `${v.agent} at ${v.addr}: ${v.what}`).join("\n");
+  }
+}
+$("b_vw").onclick = async () => {
+  try { const r = await api("/api/viewers", { stop_others: PAGE_ID }); $("sinfo").textContent = `stopped ${r.stopped} other live view${r.stopped === 1 ? "" : "s"}`; }
+  catch (e) { alert(e.message); }
+  $("b_vw").hidden = true;
+};
 async function loop() {
+  viewFresh = true;
   while (running) {
     const view = $("view").value, src = $("src").value, src2 = $("src2").value, tper = +$("tper").value, res = +$("res").value || 16384;
     const t0 = performance.now();
     try {
-      const r = await fetch(`/api/view?src=${src}&mode=${view}&res=${res}&seconds=${tper}&dec=${rateDec()}` + (src2 !== "none" && src2 !== src ? `&src2=${src2}` : ""));
+      const r = await fetch(`/api/view?src=${src}&mode=${view}&res=${res}&seconds=${tper}&dec=${rateDec()}` + (src2 !== "none" && src2 !== src ? `&src2=${src2}` : "") +
+        `&page=${PAGE_ID}` + (viewFresh ? "&fresh=1" : ""));
+      if (r.status === 409) {                   // stopped from another page, to spare the board
+        running = false; $("b_run").textContent = "Start"; $("b_vw").hidden = true;
+        $("sinfo").textContent = "live view stopped from another page (to spare the board): Start to resume";
+        break;
+      }
+      viewFresh = false;
       if (r.status === 503) {                   // a sweep is capturing: keep the last spectrum, ask again shortly
         $("sinfo").textContent = "sweep measuring…"; await new Promise((res2) => setTimeout(res2, 250)); continue;
       }
@@ -1447,9 +1482,11 @@ async function loop() {
       frames.push(t2); while (frames.length > 10) frames.shift();
       const fps = frames.length > 1 ? (frames.length - 1) / ((frames.at(-1) - frames[0]) / 1000) : 0;
       const ms = info.ms;
-      $("sinfo").textContent = `${fps.toFixed(1)} fps (capture limit ${(1000 / Math.max(ms.span, 1)).toFixed(1)})`;
+      $("sinfo").textContent = `${fps.toFixed(1)} fps (capture limit ${(1000 / Math.max(ms.span, 1)).toFixed(1)})` + (info.viewers > 1 ? ` · ${info.viewers} pages live` : "");
       $("sinfo").title = `last frame: acquire ${ms.acquire} ms (of which ${ms.span} ms of signal), compute ${ms.compute} ms on the board, ` +
+        (info.shared ? "made for another page showing the same (shared), " : "") +
         `transfer ${Math.max(0, t1 - t0 - ms.acquire - ms.compute).toFixed(0)} ms, draw ${(t2 - t1).toFixed(0)} ms in the browser` +
+        (info.viewers > 1 ? `; ${info.viewers} pages live on the board: each showing something else costs the board its own frames` : "") +
         (view !== "trace" ? `; ${(info.fs / 1e6).toFixed(3)} MS/s, span to ${((info.fmax || info.fs / 2) / 1e3).toFixed(1)} kHz` +
           `${info.filtered ? " (anti-alias filtered)" : ""}, ${info.df < 10 ? info.df.toPrecision(2) : info.df.toFixed(0)} Hz bins, ` +
           `${info.nseg} segments per spectrum${info.seconds ? ` (${(1e3 * info.seconds).toFixed(0)} ms)` : ""}, ${ring.length} averaged` : "");
@@ -1552,6 +1589,77 @@ function plotLegend(ctx, items, right, y) {   // "— IN1  — OUT1", right-alig
 }
 
 function bwOf(k) { return Math.max((+fld(k, "bw").value || +fld(k, "f0").value / 10) * 1e3, 3 * df); }
+// One label's peak, from spectrum to spectrum. Where the peak should be now is predicted from
+// how it has been moving (an alpha-beta filter); of the clear peaks within the window there, the one
+// nearest the prediction (and at least 30 % of this peak's own height: a strong neighbour must not
+// take over) is refined by the centroid of its power above the floor over its half-height width.
+// A peak further than the window from the prediction is believed only after three spectra in a
+// row; after three spectra with no clear peak the window widens (up to half the filter bandwidth).
+// tools/track_sim.mjs compares it with the tracker before it on drifting, narrow, weak and
+// crowded peaks. st: {f, v (Hz/s), t (ms), miss, h}; returns whether a peak was found.
+function trackStep(avg, df, st, bw, others, now, ign = () => false) {
+  const dt = st.t ? Math.max(0, Math.min(5, (now - st.t) / 1000)) : 0;
+  st.t = now;
+  const pred = st.f + st.v * dt;
+  const base = Math.max(3 * df, Math.min(bw / 4, 0.01 * pred));
+  const w = st.miss >= 3 ? Math.min(Math.max(bw / 2, base), base * (st.miss - 1)) : base;   // wider only once it is really lost   // wider after frames without a clear peak
+  const n = avg.length, sm = (i) => (avg[i - 2] + avg[i - 1] + avg[i] + avg[i + 1] + avg[i + 2]) / 5;
+  const ic = Math.round(pred / df), wb = Math.max(3, Math.round(w / df));
+  const i0 = Math.max(3, ic - wb), i1 = Math.min(n - 4, ic + wb);
+  if (i1 <= i0) return false;
+  // the floor: the median 2 to 8 base widths away (not the window, which grows)
+  const bb = Math.max(3, Math.round(base / df)), ring = [];
+  for (let i = Math.max(3, ic - 8 * bb - wb); i <= Math.min(n - 4, ic + 8 * bb + wb); i++) if (Math.abs(i - ic) >= wb + 2 * bb) ring.push(sm(i));
+  ring.sort((u, v) => u - v);
+  const floor = ring.length ? ring[Math.floor(ring.length / 2)] : 0;
+  // local maxima in the window, not nearer another label, clearly above the floor
+  const cand = [];
+  let top = 0;
+  for (let i = i0; i <= i1; i++) {
+    const f = i * df, v = sm(i);
+    if (ign(f) || !(v > sm(i - 1) && v >= sm(i + 1))) continue;
+    if (others.some((o) => Math.abs(f - o) < Math.abs(f - pred))) continue;
+    if (v < 2.5 * floor) continue;
+    cand.push([i, v - floor]); top = Math.max(top, v - floor);
+  }
+  // the one nearest where the peak should be now, of those at least 30 % of this peak's own height
+  // (not the highest in the window: a strong neighbour must not take it over)
+  let bi = -1, bd = Infinity;
+  const need = 0.3 * (st.h || top);
+  for (const [i, e] of cand) if (e >= Math.min(need, top) && Math.abs(i - ic) < bd) { bd = Math.abs(i - ic); bi = i; }
+  if (bi < 0) {                                        // no clear peak: coast, and look wider next time
+    st.miss = Math.min(st.miss + 1, 6); st.f = pred; st.v *= 0.5;
+    return false;
+  }
+  // centroid of the excess over the half-height width, centred on the peak (one recentring)
+  let c = bi;
+  for (let it = 0; it < 2; it++) {
+    const pk = sm(Math.round(c)) - floor, half = floor + 0.5 * pk;
+    let a = Math.round(c), b = Math.round(c);
+    while (a > i0 && sm(a - 1) > half) a--;          // within the window: never up a neighbour's skirt
+    while (b < i1 && sm(b + 1) > half) b++;
+    const h = Math.max(2, Math.min(Math.max(1, Math.round(wb / 2)), Math.max(Math.round(c) - a, b - Math.round(c))));
+    let s0 = 0, s1 = 0;
+    for (let i = Math.round(c) - h; i <= Math.round(c) + h; i++) { if (i < 3 || i > n - 4) continue; const e = Math.max(0, avg[i] - floor); s0 += e; s1 += e * i; }
+    if (!(s0 > 0)) break;
+    c = s1 / s0;
+  }
+  const fm = c * df, e = fm - pred;
+  if (Math.abs(e) > base) {                            // far from where it should be: believed only if it stays there
+    st.pend = st.pend && Math.abs(fm - st.pend.f) < base ? { f: fm, n: st.pend.n + 1 } : { f: fm, n: 1 };
+    if (st.pend.n < 3) { st.miss = Math.min(st.miss + 1, 6); st.f = pred; st.v *= 0.5; return false; }
+    st.f = fm; st.v = 0; st.miss = 0; st.pend = null; st.h = sm(bi) - floor;
+    return true;
+  }
+  st.pend = null;
+  const hNow = sm(bi) - floor;
+  st.h = st.h ? 0.8 * st.h + 0.2 * hNow : hNow;
+  st.miss = 0;
+  st.f = pred + 0.6 * e;
+  if (dt > 0) st.v = Math.max(-base, Math.min(base, 0.8 * st.v + 0.15 * e / dt));
+  return true;
+}
+const trk = {};
 function trackPeaks() {
   // every labelled peak on the shown input is tracked (applied or not); a running
   // channel with follow on is retuned when its peak moves past the threshold
@@ -1560,36 +1668,17 @@ function trackPeaks() {
   if (!src) return;
   const ks = [];
   for (let k = 0; k < NCH; k++) if (tracked[k] && +fld(k, "input").value === src) ks.push(k);
+  // the mean of the last 3 spectra: the full rolling average lags a moving peak and smears a narrow one
+  const n3 = [], now = performance.now();
+  for (let j = ring.length - 1; j >= 0 && n3.length < 3; j--) if (ring[j].length === avg.length) n3.push(ring[j]);
+  const tv = n3.length ? new Float64Array(avg.length) : avg;
+  for (const sp of n3) for (let i = 0; i < tv.length; i++) tv[i] += sp[i] / n3.length;
   for (const k of ks) {
     if (tracked[k] > spanTop()) continue;                           // above the span: nothing to track here
-    // a mode moves little between spectra: search +-min(bandwidth / 4, 1 % of f), at least 3 bins.
-    // Follow this label's own peak: of the local peaks there that stand clearly above the
-    // spectrum around the window, the one NEAREST its last position (the highest could be a
-    // wiggle on a strong neighbour's skirt), never one nearer another label
-    const half = Math.max(Math.min(bwOf(k) / 4, 0.01 * tracked[k]), 3 * df);
-    const i0 = Math.max(4, Math.floor((tracked[k] - half) / df)), i1 = Math.min(avg.length - 5, Math.ceil((tracked[k] + half) / df));
-    // a 5-bin average removes noise wiggles without moving a symmetric peak's centre
-    const sm = (i) => (avg[i - 2] + avg[i - 1] + avg[i] + avg[i + 1] + avg[i + 2]) / 5;
-    const ring = [];
-    const wbin = i1 - i0, ic = Math.round(tracked[k] / df);      // the floor: 2 to 8 window widths away
-    for (let i = Math.max(3, ic - 8 * wbin); i <= Math.min(avg.length - 3, ic + 8 * wbin); i++)
-      if (Math.abs(i - ic) >= 2 * wbin) ring.push(sm(i));
-    ring.sort((u, v) => u - v);
-    const floor = ring.length ? ring[Math.floor(ring.length / 2)] : 0;
-    let bi = -1, bestDist = Infinity;
-    for (let i = i0; i <= i1; i++) {
-      const f = i * df, v = sm(i);
-      if (ignored(f, df) || !(v > sm(i - 1) && v >= sm(i + 1))) continue;
-      if (v < 3 * floor) continue;                                  // not clearly a peak
-      if (ks.some((o) => o !== k && Math.abs(f - tracked[o]) < Math.abs(f - tracked[k]))) continue;
-      const dist = Math.abs(f - tracked[k]);
-      if (dist < bestDist) { bestDist = dist; bi = i; }
-    }
-    if (bi < 1) continue;                                           // no clear peak: stay put
-    const a = Math.log(sm(bi - 1)), b = Math.log(sm(bi)), cc = Math.log(sm(bi + 1));
-    const off = (a - 2 * b + cc) < 0 ? 0.5 * (a - cc) / (a - 2 * b + cc) : 0;
-    const fNew = (bi + Math.max(-0.5, Math.min(0.5, off))) * df;
-    tracked[k] += 0.5 * (fNew - tracked[k]);                        // smoothed: one noisy spectrum cannot drag it
+    let st = trk[k];
+    if (!st || st.f !== tracked[k]) st = trk[k] = { f: tracked[k], v: 0, t: 0, miss: 0 };   // sent somewhere new: start afresh
+    trackStep(tv, df, st, bwOf(k), ks.filter((o) => o !== k).map((o) => tracked[o]), now, (f) => ignored(f, df));
+    tracked[k] = st.f;
     const c = S.channels[String(k)];
     const thr = (+fld(k, "frac").value || 0.25) * bwOf(k);
     if (c.configured && c.enabled && fld(k, "follow").checked && Math.abs(tracked[k] - c.f0) > thr && !following[k]) {
@@ -1602,6 +1691,7 @@ function trackPeaks() {
         continue;
       }
       if (now - (lastFollow[k] || 0) < 2000) continue;
+      if (document.activeElement === fld(k, "f0")) continue;   // being typed in: retune once it is left
       lastFollow[k] = now;
       following[k] = true;
       fld(k, "f0").value = (tracked[k] / 1e3).toFixed(2);
@@ -1895,14 +1985,44 @@ function nearCursor(px) {                   // the cursor within 6 px of px, or 
   return best;
 }
 const cpx = (ev) => ev.clientX - $("c").getBoundingClientRect().left;
-$("c").addEventListener("mousedown", (ev) => { if (!view) return; drag = nearCursor(cpx(ev)); dragged = false; });
+// with a mouse: drag a cursor to move it, or drag the plot to pan it (both axes; a click places a cursor)
+let pan = null;
+const trX = (f) => (view.xlog ? Math.log(Math.max(f, 1e-3)) : f), unX = (t) => (view.xlog ? Math.exp(t) : t);
+$("c").addEventListener("mousedown", (ev) => {
+  if (!view || ev.button !== 0) return;
+  drag = nearCursor(cpx(ev)); dragged = false;
+  pan = drag >= 0 ? null : { x: ev.clientX, y: ev.clientY, t0: trX(view.f0), t1: trX(view.f1), yl: view.yl, yh: view.yh, ylog: view.ylog, mx: false, my: false };
+});
 $("c").addEventListener("mousemove", (ev) => {
   if (!view) return;
   const px = cpx(ev);
   if (drag >= 0) { const f = fAt(px); if (f) { cursors[drag] = f; dragged = true; draw(); } }
-  $("c").style.cursor = drag >= 0 || nearCursor(px) >= 0 ? "ew-resize" : "crosshair";
+  else if (pan && ev.buttons & 1) {
+    const dx = ev.clientX - pan.x, dy = ev.clientY - pan.y;
+    if (Math.abs(dx) > 4) pan.mx = true;
+    if (Math.abs(dy) > 4) pan.my = true;
+    if (pan.mx) {                                 // the frequency axis
+      const sh = -dx / (view.w - view.pad - 10) * (pan.t1 - pan.t0);
+      let a = pan.t0 + sh, b = pan.t1 + sh;
+      const lo = trX(view.xlog ? df : 0), hi = trX(avg ? (avg.length - 1) * df : unX(b));   // slide within the data, the span kept
+      if (b > hi) { a -= b - hi; b = hi; }
+      if (a < lo) { b = Math.min(hi, b + lo - a); a = lo; }
+      $("xauto").checked = false; $("xmin").value = +(unX(a) / 1e3).toPrecision(6); $("xmax").value = +(unX(b) / 1e3).toPrecision(6);
+    }
+    if (pan.my) {                                 // the level axis (in decades on a log axis)
+      const sh = dy / (view.h - view.BOT - view.TOP) * (pan.yh - pan.yl), a = pan.yl + sh, b = pan.yh + sh;
+      const out = (t) => (pan.ylog ? (10 ** t).toExponential(3) : String(+t.toPrecision(5)));
+      $("yauto").checked = false; $("ymin").value = out(a); $("ymax").value = out(b);
+    }
+    if (pan.mx || pan.my) { dragged = true; axesLabel(); draw(); }
+  }
+  $("c").style.cursor = drag >= 0 || nearCursor(px) >= 0 ? "ew-resize" : pan && (pan.mx || pan.my) ? "grabbing" : "crosshair";
 });
-window.addEventListener("mouseup", () => { if (drag >= 0 && dragged) saveCursors(); drag = -1; });
+window.addEventListener("mouseup", () => {
+  if (drag >= 0 && dragged) saveCursors();
+  if (pan && (pan.mx || pan.my) && typeof uiSave === "function") uiSave();
+  drag = -1; pan = null;
+});
 $("c").addEventListener("click", (ev) => {
   if (!view || dragged) { dragged = false; return; }
   const px = cpx(ev);
@@ -1922,6 +2042,29 @@ $("c").addEventListener("dblclick", (ev) => {
     $("xauto").checked = true; $("yauto").checked = true; axesLabel(); draw(); if (typeof uiSave === "function") uiSave();
   }
 });
+// ticks for a log axis from 10^yl to 10^yh, as [value, digits]: decades when it spans many, then 1, 2, 5,
+// then every digit of a decade, and inside part of a decade evenly spaced round values (so a zoom shows)
+function logTicks(yl, yh) {
+  const span = yh - yl, out = [];
+  if (span > 2.5) {
+    const st = Math.max(1, Math.ceil(span / 8));
+    for (let e = Math.ceil(yl / st) * st; e <= yh + 1e-9; e += st) out.push([10 ** e, 0]);
+    return out;
+  }
+  const mant = span > 1.2 ? [1, 2, 5] : span > 0.45 ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : null;
+  if (mant) {
+    for (let e = Math.floor(yl); e <= Math.ceil(yh); e++) for (const m of mant) {
+      const t = Math.log10(m) + e;
+      if (t >= yl - 1e-9 && t <= yh + 1e-9) out.push([m * 10 ** e, 0]);
+    }
+    return out;
+  }
+  const a = 10 ** yl, b = 10 ** yh, raw = (b - a) / 5, p = 10 ** Math.floor(Math.log10(raw));
+  const st = [1, 2, 5, 10].map((k) => k * p).find((x) => x >= raw);
+  const dig = Math.max(0, Math.min(6, Math.floor(Math.log10(b)) - Math.floor(Math.log10(st))));
+  for (let i = Math.ceil(a / st); i * st <= b * (1 + 1e-12); i++) out.push([i * st, dig]);
+  return out;
+}
 // the mouse wheel zooms the frequency axis about the pointer (Shift + wheel: the level axis). Where the page
 // itself scrolls (narrow windows) only a pinch on a trackpad (Ctrl + wheel) zooms, so the wheel still scrolls.
 $("c").addEventListener("wheel", (ev) => {
@@ -2012,13 +2155,15 @@ function draw() {
     const t = fmtFreq(f), tw = ctx.measureText(t).width, x = Math.min(w - 12 - tw, Math.max(pad, X(f) - tw / 2));
     if (x > lastEnd + 10) { ctx.fillText(t, x, h - pfx(6)); lastEnd = x + tw; }
   }
-  const yt = ylog ? Array.from({ length: Math.floor(yh) - Math.ceil(yl) + 1 }, (_, i) => 10 ** (Math.ceil(yl) + i)) : Array.from({ length: 5 }, (_, i) => yl + (yh - yl) * i / 4);
-  // y labels right-aligned in the gutter
-  for (const v of yt) {
+  const yt = ylog ? logTicks(yl, yh) : Array.from({ length: 5 }, (_, i) => [yl + (yh - yl) * i / 4, -1]);
+  // y labels right-aligned in the gutter (on a log axis, a label only where there is room for it)
+  let lastLab = -1e9;
+  for (const [v, d] of yt) {
     if (Y(v) < TOP - 6 || Y(v) > h - BOT + 1) continue;
     ctx.beginPath(); ctx.moveTo(pad, Y(v)); ctx.lineTo(w - 12, Y(v)); ctx.stroke();
-    const t = ylog ? v.toExponential(0) : fmt(v, 2), tw = ctx.measureText(t).width;
-    ctx.fillText(t, pad - 8 - tw, Y(v) + pfx(4));
+    if (Math.abs(Y(v) - lastLab) < pfx(13)) continue;
+    const t = d < 0 ? fmt(v, 2) : v.toExponential(d), tw = ctx.measureText(t).width;
+    ctx.fillText(t, pad - 8 - tw, Y(v) + pfx(4)); lastLab = Y(v);
   }
   ctx.save(); ctx.beginPath(); ctx.rect(pad, 0, w - pad - 12, h - BOT); ctx.clip();
   // at most one min-max pair per pixel column: looks the same, far cheaper to paint (Firefox)
@@ -2250,7 +2395,8 @@ function sweepFill() {
   if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
 }
 function swLabels() {
-  const g = swKind() === "gain";
+  const g = swKind() === "gain", pm = !g && $("sw_rmode").value === "pm";
+  $("sw_rml").hidden = g; $("sw_pml").hidden = !pm; $("sw_ail").hidden = $("sw_bil").hidden = pm;
   $("sw_al").textContent = g ? "From (× gain)" : "From (°)"; $("sw_bl").textContent = g ? "To (× gain)" : "To (°)";
   $("sw_rl").textContent = g ? "Narrow to (× either side)" : "Narrow to (°)";
   $("sw_plot").disabled = g;
@@ -2265,18 +2411,23 @@ function swDefaults() {                       // the range for the kind chosen
 // brings back what that kind had, rather than its defaults. A phase range belongs to its channel
 // (it is centred on the channel's phase), so a new channel starts from a range around its phase.
 let swRanges = { phase: null, gain: null }, swShownKind = swKind();
-const swRangeGet = () => ({ a: $("sw_a").value, b: $("sw_b").value, n: $("sw_n").value, r: $("sw_refine").value, k: $("sw_k").value });
-function swRangeSet(v) { $("sw_a").value = v.a; $("sw_b").value = v.b; $("sw_n").value = v.n; $("sw_refine").value = v.r; }
+const swRangeGet = () => ({ a: $("sw_a").value, b: $("sw_b").value, n: $("sw_n").value, r: $("sw_refine").value, k: $("sw_k").value,
+  rm: $("sw_rmode").value, pm: $("sw_pm").value });
+function swRangeSet(v) {
+  $("sw_a").value = v.a; $("sw_b").value = v.b; $("sw_n").value = v.n; $("sw_refine").value = v.r;
+  if (v.rm) $("sw_rmode").value = v.rm; if (v.pm) $("sw_pm").value = v.pm;
+  swLabels();
+}
 function swRangeShow() {                       // the kind chosen: its own range, or its defaults
   const v = swRanges[swKind()];
   swLabels();
-  if (v && (swKind() === "gain" || v.k === $("sw_k").value)) swRangeSet(v); else { swDefaults(); swRanges[swKind()] = swRangeGet(); }
+  if (v && (swKind() === "gain" || v.rm === "pm" || v.k === $("sw_k").value)) swRangeSet(v); else { swDefaults(); swRanges[swKind()] = swRangeGet(); }
   swShownKind = swKind();
 }
-for (const id of ["sw_a", "sw_b", "sw_n", "sw_refine"]) $(id).addEventListener("change", () => { swRanges[swKind()] = swRangeGet(); });
+for (const id of ["sw_a", "sw_b", "sw_n", "sw_refine", "sw_rmode", "sw_pm"]) $(id).addEventListener("change", () => { swRanges[swKind()] = swRangeGet(); swLabels(); });
 $("sw_k").addEventListener("change", () => { drawSweep(); });
 $("sw_k").addEventListener("change", () => {   // a phase range is recentred on the new channel; a gain range (× its gain) stays
-  if (swKind() === "phase") { swDefaults(); swRanges.phase = swRangeGet(); }
+  if (swKind() === "phase" && $("sw_rmode").value === "abs") { swDefaults(); swRanges.phase = swRangeGet(); }
   else if (swRanges.phase) swRanges.phase.k = null;
 });
 $("sw_kind").addEventListener("change", () => {
@@ -2289,7 +2440,9 @@ $("b_sw").onclick = async () => {
   if ($("sw_chans").value === "all") { for (let k = 0; k < NCH; k++) { const c = S.channels[String(k)]; if (c.configured && c.enabled && +c.linear_gain) chans.push(k); } }
   else chans.push(+$("sw_k").value);
   const job = await saverPrepare(kind);         // (in the click: the browser may ask for the folder)
-  const body = { kind, k: chans[0], channels: chans, start: +$("sw_a").value, stop: +$("sw_b").value,
+  const pm = kind === "phase" && $("sw_rmode").value === "pm", half = Math.abs(+$("sw_pm").value || 90);
+  if (kind === "phase" && !pm && chans.length > 1 && !confirm(`From ${$("sw_a").value}° to ${$("sw_b").value}° for every channel, whatever its phase now? (Range “± about the phase” sweeps each about its own.)`)) return;
+  const body = { kind, k: chans[0], channels: chans, start: pm ? -half : +$("sw_a").value, stop: pm ? half : +$("sw_b").value, relative: pm,
     steps: +$("sw_n").value, settle: +$("sw_s").value, measure: +$("sw_m").value, limit: swLimit(), meas: +$("sw_meas").value,
     ref: $("sw_ref").value, avg: Math.max(1, +$("sw_avg").value || 1), passes: Math.max(1, +$("sw_passes").value || 1),
     refine: +$("sw_refine").value || 0, window: Math.max(50, (+$("sw_win").value || 2) * 1e3), at_end: $("sw_end").value,

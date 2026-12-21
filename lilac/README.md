@@ -68,6 +68,32 @@ the converters and actuators, which the calibration measures with the test tone.
 * Demo: `POST /api/demo {"mode": 0, "f": 121000}` moves a simulated mode, to try tracking
   and follow without hardware.
 
+## 1.6.0: tracking, sweeps about each phase, other pages, plot fixes (21 December 2026)
+
+- **Peak tracking** (Track labelled peaks, and Follow): each label predicts where its peak should be
+  from how it has been moving, takes the clear peak nearest that (at least 30 % of its own height, so
+  a stronger neighbour cannot take it over), and refines it by the centroid of its power above the
+  floor; it tracks the mean of the last 3 spectra (the full average lags and smears a moving peak).
+  A peak far from the prediction is believed only after three spectra; after three with no clear
+  peak it looks wider. In `tools/track_sim.mjs` (drifting, wandering, weak, narrow and crowded
+  peaks, 12 runs each) the tracker before lost the peak in 43 of 192 runs, this one in 12, all of
+  them a 20 Hz-wide peak drifting at 200 Hz/s (both lose that; this one stays within about 160 Hz).
+- **Phase sweeps about each channel's phase**: Range *± about the phase* (the default) sweeps each
+  channel ± that many degrees about the phase it has when its turn comes, so with several channels
+  each is swept about its own; *from – to* gives every channel the same degrees (and asks first
+  when several are swept). `POST /api/sweep` takes `relative: true` for this.
+- **Other pages**: the plot's bar shows how many other pages are live (*N other pages live: stop*),
+  each making the board capture and compute frames of its own; stop stops their live views (they
+  say so; Start there resumes). Pages showing the same thing now share frames: one capture serves
+  them all (`/api/view?page=…`; programs without it still get a frame of their own).
+  `POST /api/viewers {"stop_others": id}`; `GET /api/state` lists the `viewers`.
+- **Typing in a channel's boxes**: the board's updates (another page, Follow, the pressure) no
+  longer touch the box being typed in, nor move its cursor; a box left unchanged shows the board's
+  value again. A reply older than what the page has (an Apply's reload came first) is dropped.
+- **Plot**: drag it with the mouse to move along both axes (a click still places a cursor, a
+  cursor still drags); a log level axis zoomed within a decade now shows 1-2-5, then every digit,
+  then finer labels, so Shift + wheel zooms visibly.
+
 ## 1.5.0: one place to save (21 December 2026)
 
 - **Save to** replaces the folder fields: one line, in the Saving panel (was *Saving on the board*)

@@ -121,6 +121,11 @@ class Controller:
         self.state_file = state_file
         self.state = default_state(getattr(board, "NCH", 5))
         self.rev = 0                                    # bumped on every change (for Sync)
+        # live views: the pages viewing (by the id each sends), stopped from another page, and
+        # frames shared between pages showing the same thing (one capture serves them all)
+        self._viewers = {}
+        self._vcond = threading.Condition()
+        self._vshare, self._vbusy, self._vseen, self._vseq = {}, set(), {}, 0
         self.gauge_job = dict(running=False)                # the gauge search (Find gauge)
         self.shape_job = dict(running=False)                # Fit shape (a spheroid's aspect ratio from its damping)
         self.gauge = dict(mbar=None, t=0.0, error=None)  # the live reading (not saved: spares the SD card)
@@ -470,6 +475,71 @@ class Controller:
         self.rev += 1
         self.say(f"Lilac reloaded into the FPGA; settings re-applied" + (", outputs on" if o["on"] else ""))
 
+    def viewer(self, page, fresh=False, addr="", agent="", what=""):
+        """A page asking for a live frame: noted (who, from where, showing what). True if another
+        page has stopped its live view (until it is started again there: fresh)."""
+        now = time.time()
+        with self._vcond:
+            v = self._viewers.setdefault(page, dict(stopped=False, since=now))
+            if fresh:
+                v["stopped"] = False
+            v.update(t=now, addr=addr, agent=agent, what=what)
+            for k in [k for k, x in self._viewers.items() if now - x["t"] > 120]:
+                self._viewers.pop(k, None)
+                self._vseen.pop(k, None)
+            return v["stopped"]
+
+    def viewers(self, p):
+        """POST /api/viewers {"stop_others": <this page's id>} stops every other page's live view
+        (they say so, and Start there resumes it); {"stop": <id>} stops one."""
+        now = time.time()
+        with self._vcond:
+            ids = ([k for k, v in self._viewers.items() if k != p["stop_others"] and now - v["t"] < 10]
+                   if p.get("stop_others") else [p["stop"]] if p.get("stop") in self._viewers else [])
+            for k in ids:
+                self._viewers[k]["stopped"] = True
+        if ids:
+            self.say(f"live view stopped on {len(ids)} other page{'s' if len(ids) > 1 else ''} (to spare the board)")
+        return len(ids)
+
+    def _viewers_now(self):
+        now = time.time()
+        with self._vcond:
+            return [dict(id=k, addr=v.get("addr", ""), agent=v.get("agent", ""), what=v.get("what", ""), since=v.get("since"))
+                    for k, v in self._viewers.items() if now - v["t"] < 4 and not v["stopped"]]
+
+    def view_shared(self, page, *args):
+        """view(), shared between pages: a page gets a frame of these settings that it has not had
+        yet if one was made in the last moment (or is being made), else one is made for it."""
+        key = tuple(args)
+        while True:
+            with self._vcond:
+                seen = self._vseen.get(page, 0)
+                sh = self._vshare.get(key)
+                if sh and sh["seq"] > seen and time.time() - sh["t"] < max(1.0, 2 * float(args[3])):
+                    self._vseen[page] = sh["seq"]
+                    return sh["data"], dict(sh["info"], shared=True)
+                if key in self._vbusy:                   # being made for another page: wait for it
+                    self._vcond.wait(timeout=10)
+                    continue
+                self._vbusy.add(key)
+            try:
+                data, info = self.view(*args)
+            except BaseException:
+                with self._vcond:
+                    self._vbusy.discard(key)
+                    self._vcond.notify_all()
+                raise
+            with self._vcond:
+                self._vbusy.discard(key)
+                self._vseq += 1
+                self._vshare[key] = dict(seq=self._vseq, t=time.time(), data=data, info=info)
+                for k in sorted(self._vshare, key=lambda q: self._vshare[q]["t"])[:-4]:
+                    self._vshare.pop(k, None)            # the latest few settings only
+                self._vseen[page] = self._vseq
+                self._vcond.notify_all()
+            return data, info
+
     def full_state(self):
         ok = self.fpga_ok()
         st = json.loads(json.dumps({k: ({kk: vv for kk, vv in v.items() if kk != "sweeps"} if k.endswith("_plan") and isinstance(v, dict) else v)
@@ -479,6 +549,7 @@ class Controller:
                 st[k]["n_sweeps"] = len(v.get("sweeps", []))
         st["fpga"] = dict(ok=ok, id=None if self._fpga["id"] is None else f"0x{self._fpga['id']:08x}")
         st["save_status"] = dict(self.writer.status)
+        st["viewers"] = self._viewers_now()
         import drivesave
         import importlib.util
         import auth
@@ -892,7 +963,9 @@ class Controller:
     def sweep(self, p):
         """Sweep the phase or the gain of one channel, or of several one after another.
 
-        kind "phase" (default): the linear phase from `start` to `stop` degrees, evenly.
+        kind "phase" (default): the linear phase from `start` to `stop` degrees, evenly; with
+        `relative`, `start` and `stop` are offsets from each channel's phase when its turn comes
+        (e.g. -90 and 90: ± 90° about it, whatever phase each channel of a plan runs at).
         kind "gain": the linear gain from `start` to `stop` times its present value, evenly
         on a log scale. `channels` (a list; default [k]): swept in turn, each held at its best
         while the next is swept; `passes` times over the list, from the second pass only
@@ -962,6 +1035,7 @@ class Controller:
                     raise ValueError("a gain sweep's From and To are multiples of the present gain: both above 0")
             else:
                 a, b = float(p.get("start", -180.0)), float(p.get("stop", 180.0))
+            relative = kind == "phase" and bool(p.get("relative"))
             meas = int(p.get("meas", 0) or 0)
             if meas not in (0, 1, 2):
                 raise ValueError("measure on IN1 or IN2 (or 0: each channel's own input)")
@@ -990,7 +1064,8 @@ class Controller:
                                       avg=max(1, min(20, int(p.get("avg", 1) or 1))),
                                       window=float(p.get("window", 2000.0) or 2000.0),
                                       limit=float(p.get("limit", 20.0)), meas=meas, ref=ref,
-                                      ramp=bool(p.get("ramp", True)), raw=bool(p.get("raw", False))))
+                                      ramp=bool(p.get("ramp", True)), raw=bool(p.get("raw", False)),
+                                      relative=relative))
             sv = self.state.get("save") or {}
             if sv.get("on"):
                 import drivesave
@@ -1002,7 +1077,8 @@ class Controller:
                 plan["settings"]["raw"] = plan["settings"]["raw"] or bool(sv.get("raw", True))
             self.state[pkey] = plan
             self.state[key] = None
-            rng = (f"{a:+.0f} to {b:+.0f} degrees" if kind == "phase" else f"{a:g} to {b:g} times the gain")
+            rng = (f"{a:+.0f} to {b:+.0f} degrees about each channel's phase" if relative else
+                   f"{a:+.0f} to {b:+.0f} degrees" if kind == "phase" else f"{a:g} to {b:g} times the gain")
             who = ", ".join(f"{k} ({self.state['channels'][str(k)].get('label', '')})" for k in chans)
             self.say(f"{kind} sweep on channel{'s' if len(chans) > 1 else ''} {who}: {rng} in "
                      f"{plan['settings']['steps']} steps" + (f", {passes} passes" if passes > 1 else "") +
@@ -1021,6 +1097,8 @@ class Controller:
         meas = int(s["meas"] or c.get("input", 1))
         before = float(c.get("phase_deg" if kind == "phase" else "linear_gain", 0.0))
         a, b = s["start"], s["stop"]
+        if kind == "phase" and s.get("relative"):
+            a, b = before + a, before + b                      # about this channel's phase, as it is now
         if q > 0 and plan.get("refine") and plan["best"].get(str(k)) is not None:
             r = plan["refine"]
             if kind == "phase":
@@ -2832,9 +2910,21 @@ def make_handler(ctl):
                                       {"X-Info": json.dumps(info), "Access-Control-Expose-Headers": "X-Info"})
                 if u.path == "/api/view":
                     q = parse_qs(u.query)
-                    data, info = ctl.view(q.get("src", ["in1"])[0], q.get("mode", ["spectrum"])[0],
-                                          int(q.get("res", ["16384"])[0]), float(q.get("seconds", ["0.05"])[0]),
-                                          int(q.get("dec", ["62"])[0]), q.get("src2", [None])[0])
+                    args = (q.get("src", ["in1"])[0], q.get("mode", ["spectrum"])[0],
+                            int(q.get("res", ["16384"])[0]), float(q.get("seconds", ["0.05"])[0]),
+                            int(q.get("dec", ["62"])[0]), q.get("src2", [None])[0])
+                    page = "".join(ch for ch in q.get("page", [""])[0] if ch.isalnum())[:40]
+                    if not page:                         # a program: a frame of its own
+                        data, info = ctl.view(*args)
+                    else:
+                        ua = self.headers.get("User-Agent", "")
+                        agent = next((b for b in ("Edg", "Firefox", "Chrome", "Safari") if b in ua), "a browser")
+                        agent = {"Edg": "Edge"}.get(agent, agent) + (" (phone)" if "Mobi" in ua else "")
+                        if ctl.viewer(page, q.get("fresh", [""])[0] == "1", self.client_address[0], agent,
+                                      f"{args[1]} of {args[0]}" + (f" and {args[5]}" if args[5] and args[5] != "none" else "")):
+                            return self._send(409, {"error": "live view stopped from another page, to spare the board: Start to resume", "stopped": True})
+                        data, info = ctl.view_shared(page, *args)
+                        info = dict(info, viewers=len(ctl._viewers_now()))
                     return self._send(200, data, "application/octet-stream", {"X-Info": json.dumps(info)})
                 if u.path in ("/api/status", "/api/state"):
                     return self._send(200, ctl.full_state())
@@ -2961,6 +3051,8 @@ def make_handler(ctl):
                     return self._send(200, {"ok": True, "folder": ctl.record(p)})
                 elif u.path == "/api/drive":
                     return self._send(200, {"ok": True, "path": ctl.drive(p)})
+                elif u.path == "/api/viewers":
+                    return self._send(200, {"ok": True, "stopped": ctl.viewers(p)})
                 elif u.path == "/api/mkdir":
                     return self._send(200, {"ok": True, "path": ctl.mkdir(p)})
                 elif u.path == "/api/calibrate":

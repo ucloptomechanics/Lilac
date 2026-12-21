@@ -50,6 +50,8 @@ jobs:
         run: python board/test_shapes.py
       - name: Live view frame rate with a capture that takes real time
         run: python board/test_live_rate.py
+      - name: Peak tracking against the tracker before it (Node)
+        run: node tools/track_sim.mjs
       - name: Run the FPGA tests
         env:
           PYTHONPATH: tb
